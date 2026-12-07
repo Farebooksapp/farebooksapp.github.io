@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car Rental Fleet HST Checker (Ontario)</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: plain, calm answer for small car rental business owners; numbers first.
+IDEA: one question answered: do I owe HST on my car rentals, and how much comes back?
+PICTURE: the big verdict and HST figure beside the inputs.
+COLOUR and TYPE: plate blue fields, white cards, coral for money owed; Barlow Condensed numbers + Barlow.
+LAYOUT: top bar with tabs, one column of cards on phones, two on wide screens.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5fa,#0c1330);--card:light-dark(#fff,#16204a);--ink:light-dark(#0f1a3d,#eef1fb);
+--soft:light-dark(#56617f,#aab3d1);--blue:light-dark(#12317a,#7ea0ff);--bar:light-dark(#12317a,#0a1230);
+--line:light-dark(#dde2ee,#2a3668);--coral:light-dark(#d9432a,#ff7a61);--ok:light-dark(#1d6b4f,#6fd3aa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--bar);color:#fff;padding:14px max(4vw,14px) 0}
+.brand{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;max-width:1100px;margin:0 auto}
+.brand b{font:700 28px/1 "Barlow Condensed",sans-serif}.brand small{color:#c9d3f2;font-size:13px}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:1100px;margin:10px auto 0}
+nav button{flex:none;background:none;border:0;color:#c9d3f2;font:600 16px Barlow,sans-serif;padding:12px 14px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer}
+nav button[aria-selected=true]{color:#fff;border-color:#ff7a61}
+nav button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ff7a61;outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+.big{font:700 clamp(44px,8vw,64px)/1 "Barlow Condensed",sans-serif;color:var(--coral);white-space:nowrap}
+.big.ok{color:var(--ok)}
+.sub{color:var(--soft);font-size:14px}
+.meter{height:16px;border-radius:9px;background:color-mix(in srgb,var(--blue) 14%,transparent);overflow:hidden;margin:12px 0 6px}
+.meter i{display:block;height:100%;background:var(--blue);border-radius:9px;transition:width .4s}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.kv span:last-child{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kv:last-child{border:0}
+.alert{border-left:4px solid var(--coral);padding:10px 12px;background:color-mix(in srgb,var(--coral) 8%,transparent);border-radius:6px;margin:0 0 10px}
+.alert.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,transparent)}
+form.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-bottom:14px}
+label{font-size:14px;font-weight:600;display:block}
+input,select,textarea{width:100%;font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border:2px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);margin-top:4px}
+textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:14px}
+.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:9px;border:2px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer}
+.btn.ghost{background:none;color:var(--blue)}
+.btn.small{min-height:36px;padding:4px 10px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+#preview td:first-child,#preview td:nth-child(2){white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.empty{color:var(--soft);padding:14px 0}
+.del{background:none;border:0;color:var(--soft);cursor:pointer;font-size:20px;min-width:36px;min-height:36px}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px;font-size:14px;overflow-x:auto}
+.hide{display:none}
+#rcDlg{border:0;border-radius:12px;padding:12px;max-width:min(92vw,720px)}#rcDlg img{max-width:100%;max-height:75vh;display:block;margin-bottom:10px}#rcDlg::backdrop{background:rgba(0,0,0,.5)}
+.drop{display:flex;align-items:center;justify-content:center;text-align:center;min-height:90px;border:2px dashed var(--line);border-radius:12px;padding:14px;cursor:pointer;color:var(--blue);font-size:16px;margin:10px 0}
+.drop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop:focus-within{outline:3px solid #ff7a61;outline-offset:2px}
+.foot{color:var(--soft);font-size:13px;margin-top:22px}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}table{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div class="top"><div class="brand"><b>Car rental fleet HST checker</b><small>Free · Ontario · for small car rental businesses</small></div><div style="height:14px"></div></div>
+<main>
+<div class="grid">
+<div class="card">
+<h2>Your fleet</h2>
+<form id="f" onsubmit="return false">
+<label>Cars you rent out<input type="number" id="cars" min="1" max="500" step="1" value="4" inputmode="numeric"></label>
+<label style="margin-top:10px">Average weekly rent per car, before HST<input type="number" id="rent" min="0" step="5" value="400" inputmode="decimal"></label>
+<label style="margin-top:10px">Weeks each car is rented in a year<input type="number" id="weeks" min="1" max="52" step="1" value="48" inputmode="numeric"></label>
+<label style="margin-top:10px">Registered for GST/HST?<select id="reg"><option value="no">No</option><option value="yes">Yes</option></select></label>
+<label style="margin-top:10px">HST paid on cars bought this year (total; 0 for private sales)<input type="number" id="carHst" min="0" step="100" value="0" inputmode="decimal"></label>
+<label style="margin-top:10px">Monthly repairs, tires and cleaning per car, HST included<input type="number" id="costs" min="0" step="10" value="150" inputmode="decimal"></label>
+</form>
+<p class="sub">Car insurance, plates and loan interest have no HST, so leave them out.</p>
+</div>
+<div class="card" aria-live="polite">
+<h2 id="verdictTitle"></h2>
+<div class="big" id="big"></div>
+<p id="verdict"></p>
+<div id="rows"></div>
+<p class="sub" id="note"></p>
+</div>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>The rules in plain words</h2>
+<div class="kv"><span>Renting cars isn't a taxi business, so the $30,000 small supplier rule applies. You must register and charge 13% HST once rentals pass $30,000 in one quarter, or over four quarters in a row. Register within 29 days.</span><span></span></div>
+<div class="kv"><span>Once registered, you add 13% HST to each week's rent, and you can claim back the HST you pay on cars and running costs (input tax credits).</span><span></span></div>
+<div class="kv"><span>Cars bought to rent out aren't "passenger vehicles", so the $39,000 cost limit doesn't cap the HST you claim back on them.</span><span></span></div>
+<div class="kv"><span>Passed $30,000 without registering? You may owe HST on rentals since then, plus penalties and interest. The CRA's Voluntary Disclosures Program may reduce them.</span><span></span></div>
+<p class="sub">Sources: <a href="https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/when-register-charge" target="_blank" rel="noopener">CRA: when to register and start charging HST</a> · <a href="https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/9-2/automobile-benefits.html" target="_blank" rel="noopener">CRA GST/HST Memorandum 9.2 (meaning of automobile)</a></p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Keep it all in one place</h2>
+<p>FareBooks Fleet tracks rent per car and customer, works out when HST starts, adds up the HST you get back, and gives your accountant a year-end spreadsheet. Early access is free while it's being tested, and the first 10 businesses get the founding price: $99 a year, locked in.</p>
+<div class="row"><a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSfRj4yBb3pWw-3-wfZFZTP3VUcXMfr3jcAcCfcQs9GfBDe7CA/viewform" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">Join the early-access list</a><a class="btn ghost" href="mailto:maplenordicco@gmail.com?subject=FareBooks%20Fleet%20early%20access" style="display:inline-block;text-decoration:none">Or email us</a></div>
+</div>
+<p class="foot">Estimates for Ontario (13% HST), assuming the same rent every week. Not tax advice; confirm with the CRA or an accountant. Nothing you type here is saved or sent. Not affiliated with the CRA. Made by Kajenan Mamugan, Scarborough, Ontario. <a href="https://farebooksapp.github.io/privacy.html#privacy" target="_blank" rel="noopener" style="color:inherit">Privacy policy</a> · <a href="https://farebooksapp.github.io/privacy.html#terms" target="_blank" rel="noopener" style="color:inherit">Terms of use</a></p>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id),LIMIT=30000,RATE=.13;
+const fmt=n=>(n||0).toLocaleString('en-CA',{style:'currency',currency:'CAD',minimumFractionDigits:0,maximumFractionDigits:0});
+const fmt2=n=>(n||0).toLocaleString('en-CA',{style:'currency',currency:'CAD'});
+const val=(id,max)=>{const n=parseFloat($(id).value);return isFinite(n)&&n>0?Math.min(n,max||1e9):0;};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function run(){
+  const cars=Math.floor(val('cars',500)),rent=val('rent'),weeks=Math.floor(val('weeks',52)),reg=$('reg').value==='yes',carHst=val('carHst'),costs=val('costs');
+  const weekly=cars*rent,annual=weekly*weeks;
+  const over=annual>LIMIT,oneQ=weekly*Math.min(13,weeks)>LIMIT;
+  const toGo=weekly>0?Math.floor(LIMIT/weekly)+1:0;
+  // whole dollars, so the rows add up exactly
+  const hstRent=Math.round(annual*RATE),itcCosts=Math.round(cars*costs*12*13/113),itcCars=Math.round(carHst),net=hstRent-itcCosts-itcCars;
+  const rows=(r)=>r.map(x=>`<div class="kv"><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('');
+  const registered=reg||over;
+  $('big').classList.toggle('ok',!registered||net<=0);
+  if(!registered){
+    $('verdictTitle').textContent='No HST to charge yet';
+    $('big').textContent=fmt(annual);
+    $('verdict').textContent=`Rentals of about ${fmt(annual)} a year stay under $30,000, so you don't have to register.`;
+    $('rows').innerHTML=rows([['If you registered anyway: HST you would charge',fmt(hstRent)],['HST you could claim back on costs','−'+fmt(itcCosts)],['HST you could claim back on cars','−'+fmt(itcCars)],[net<0?'Refund if registered':'Net HST if registered',fmt(Math.abs(net))]]);
+    $('note').textContent=net<0?'Registering voluntarily could get you a refund, mainly from HST on cars. Customers who are registered businesses can claim back the HST you charge. Ask your accountant.':'Registering is optional under $30,000.';
+  }else{
+    $('verdictTitle').textContent=net<0?'Estimated HST refund for the year':'Estimated HST to send the CRA for the year';
+    $('big').textContent=fmt(Math.abs(net));
+    $('verdict').textContent=reg?`You charge 13% HST on rent: ${fmt2(rent*RATE)} a week per car.`:oneQ?`At ${fmt(weekly)} a week you pass $30,000 within one quarter, in about week ${toGo}. You must register and charge 13% HST from the rental that goes over.`:`At ${fmt(weekly)} a week you pass $30,000 over four quarters, in about week ${toGo}. You must register and charge 13% HST, starting the month after next once the quarter ends.`;
+    $('rows').innerHTML=rows([['Yearly rent before HST',fmt(annual)],['HST you charge on rent (13%)',fmt(hstRent)],['HST back on repairs, tires, cleaning','−'+fmt(itcCosts)],['HST back on cars bought','−'+fmt(itcCars)],[net<0?'Estimated refund':'Estimated net HST',fmt(Math.abs(net))]]);
+    $('note').textContent=reg?'A full year at 13%. If you registered part-way through the year, it will be less.':'This shows a full year at 13%. In your first year, HST only applies from your start date, so it will be less. Haven\'t registered? Register within 29 days of passing $30,000.';
+  }
+}
+for(const el of document.querySelectorAll('input,select'))el.addEventListener('input',run);
+run();
+}
+</script>
+</body>
+</html>

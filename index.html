@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do I Owe HST?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: plain, friendly, a driver-to-driver money tool; no jargon without a translation.
+IDEA: an Ontario licence plate and a printed trip receipt: the answer prints out like a payout slip.
+PICTURE: the live receipt card, large, with the verdict stamped on top and the set-aside figure in plate lettering.
+COLOUR and TYPE: plate white ground, Ontario plate blue as ink and fields, one coral accent for "owe"; Barlow Condensed (highway signage) + Barlow.
+LAYOUT: title band, then receipt and inputs side by side; below 760px stack title, receipt, inputs; facts and deadlines underneath.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f8fb,#0e1530);--card:light-dark(#ffffff,#16204a);--ink:light-dark(#0f1a3d,#eef1fb);
+--soft:light-dark(#55607e,#aab3d1);--blue:light-dark(#12317a,#7ea0ff);--field:light-dark(#12317a,#0a1230);
+--line:light-dark(#dde2ee,#2a3668);--coral:light-dark(#e2452b,#ff7a61);--ok:light-dark(#1d6b4f,#6fd3aa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header.band{background:var(--field);color:#fff;padding-bottom:clamp(70px,9vw,120px)}
+h1{font:700 clamp(38px,6vw,56px)/1.02 "Barlow Condensed",sans-serif;margin:0 0 10px;text-wrap:balance}
+header p{margin:0;max-width:60ch;color:#d5ddf6;font-size:17px}
+.main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;margin-top:clamp(-100px,-7vw,-56px);padding-top:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,28px);box-shadow:0 10px 30px rgb(10 20 60/.12)}
+.receipt{position:relative;font-variant-numeric:tabular-nums}
+.receipt::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:12px;background:radial-gradient(circle at 8px -2px,transparent 8px,var(--card) 9px) repeat-x;background-size:16px 12px}
+.stamp{display:inline-block;font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;padding:8px 12px;border-radius:6px;border:2px solid currentColor;transform:rotate(-2deg);margin-bottom:12px}
+.stamp.owe{color:var(--coral)}.stamp.no{color:var(--ok)}
+.verdict{font:700 clamp(26px,3.4vw,34px)/1.1 "Barlow Condensed",sans-serif;margin:0 0 6px;text-wrap:balance}
+.why{color:var(--soft);margin:0 0 18px}
+.plate{border:3px solid var(--blue);border-radius:10px;padding:12px 14px 10px;text-align:center;margin:6px 0 18px}
+.plate small{display:block;font-size:13px;color:var(--soft)}
+.plate b{display:block;font:700 clamp(44px,7vw,64px)/1 "Barlow Condensed",sans-serif;color:var(--blue);white-space:nowrap}
+.rows{border-top:1px dashed var(--line)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.row span:last-child{white-space:nowrap;font-weight:600}
+.row.total{font-weight:700;font-size:18px;border-bottom:0}
+.cta{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;margin-top:18px;padding:10px 14px;border-radius:10px;background:var(--blue);color:light-dark(#fff,#0e1530);font-weight:600;text-decoration:none}
+.cta:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.note{font-size:14px;color:var(--soft);margin:14px 0 0}
+form h2,.facts h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 14px}
+fieldset{border:0;margin:0 0 18px;padding:0}
+legend,label{font-weight:600;display:block;margin-bottom:6px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg input{position:absolute;opacity:0}
+.seg label{margin:0;min-height:44px;display:grid;place-items:center;text-align:center;border:2px solid var(--line);border-radius:10px;padding:6px;cursor:pointer;font-weight:600;line-height:1.15}
+.seg input:checked+label{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
+.seg input:focus-visible+label{outline:3px solid var(--coral);outline-offset:2px}
+.field{margin-bottom:16px}
+.money{position:relative}
+.money::before{content:"$";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--soft)}
+input[type=number]{width:100%;font:16px Barlow,sans-serif;min-height:46px;padding:10px 12px 10px 26px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input[type=number]:focus-visible,input[type=range]:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.hint{font-size:14px;color:var(--soft);margin-top:4px}
+input[type=range]{width:100%;accent-color:var(--blue);min-height:44px}
+.hide{display:none}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.facts div{border-top:3px solid var(--blue);padding-top:12px}
+.facts h3{font:700 20px/1.15 "Barlow Condensed",sans-serif;margin:0 0 6px}
+.facts p{margin:0;color:var(--soft)}
+footer{font-size:14px;color:var(--soft)}
+footer a,.facts a{color:var(--blue)}
+@media(max-width:760px){.main,.facts{grid-template-columns:minmax(0,1fr)}.seg{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.receipt.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:translateY(6px);opacity:.6}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Do I owe HST on my driving?</h1>
+<p>A free 30-second check for GTA rideshare and delivery drivers. Type in what you earned over the last 12 months and see whether you must register, roughly what you owe and how much to set aside each week.</p>
+</div></header>
+
+<section class="band main wrap">
+<div class="panel receipt" id="receipt" aria-live="polite">
+<span class="stamp" id="stamp"></span>
+<p class="verdict" id="verdict"></p>
+<p class="why" id="why"></p>
+<div class="plate" id="plateBox"><small>Set aside about</small><b id="weekly"></b><small>per week to cover HST</small></div>
+<div class="rows" id="rows"></div>
+<p class="note" id="quick"></p>
+<a class="cta" href="https://docs.google.com/forms/d/e/1FAIpQLSf2n3yVWmNnxwWC0P0expfYTZoA16WJ7DYmt0wWtZqnA-UXIw/viewform" target="_blank" rel="noopener">Want this tracked for you all year? Join the FareBooks waitlist</a>
+<p class="note">Opens with sample numbers. Rough estimate only, at Ontario's 13% HST. Not tax advice and nothing is filed for you: confirm with the CRA or an accountant.</p>
+</div>
+
+<form class="panel" id="f" onsubmit="return false">
+<h2>Your last 12 months</h2>
+<fieldset>
+<legend>What do you drive for?</legend>
+<div class="seg">
+<input type="radio" name="kind" id="k1" value="rides"><label for="k1">Rides only</label>
+<input type="radio" name="kind" id="k2" value="delivery"><label for="k2">Delivery only</label>
+<input type="radio" name="kind" id="k3" value="both" checked><label for="k3">Both</label>
+</div>
+</fieldset>
+<div class="field" id="ridesF">
+<label for="rides">Ride fares earned</label>
+<div class="money"><input type="number" id="rides" min="0" step="100" inputmode="decimal" value="18000"></div>
+<div class="hint">Uber, Lyft, Hopp, HOVR or any other ride app. Fares before HST, not counting tips. Your weekly statement or yearly tax summary shows it.</div>
+</div>
+<div class="field" id="delF">
+<label for="del">Delivery earnings</label>
+<div class="money"><input type="number" id="del" min="0" step="100" inputmode="decimal" value="9000"></div>
+<div class="hint">Uber Eats, DoorDash, Skip, Instacart, Amazon Flex, Fantuan and similar, not counting tips.</div>
+</div>
+<div class="field">
+<label for="exp">Car and phone costs you paid</label>
+<div class="money"><input type="number" id="exp" min="0" step="100" inputmode="decimal" value="7000"></div>
+<div class="hint">Gas, repairs, tires, car washes and phone bills, with HST included. Leave out insurance and loan interest: they carry no HST to claim back.</div>
+</div>
+<div class="field">
+<label for="pct">Share of your driving that is for work: <span id="pctOut"></span></label>
+<input type="range" id="pct" min="0" max="100" step="5" value="70">
+<div class="hint">Your mileage log is what proves this number.</div>
+</div>
+</form>
+</section>
+
+<section class="band wrap">
+<div class="facts">
+<div><h3>Rides: register from day one</h3><p>The CRA treats app rideshare like a taxi business, so the $30,000 small supplier rule does not apply. You need a GST/HST number from your first paid trip: your registration starts that day, and you have 30 days to apply. <a href="https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-specific-situations/taxi-ride-sharing-drivers.html">CRA page</a></p></div>
+<div><h3>Delivery: the $30,000 line</h3><p>Delivery-only drivers must register once taxable sales pass $30,000 in one calendar quarter or over four quarters in a row. Below that, registering is optional. <a href="https://www.canada.ca/en/revenue-agency/news/newsroom/tax-tips/tax-tips-2024/revised-tax-obligations-for-commercial-ridesharing-and-delivery-services.html">CRA page</a></p></div>
+<div><h3>Deadlines for yearly filers</h3><p>For 2026, self-employed yearly filers pay any HST owing by April 30, 2027 and file the return by June 15, 2027. The CRA may assign you quarterly or monthly filing instead. <a href="https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/complete-file-when.html">CRA page</a></p></div>
+</div>
+</section>
+
+<footer class="band wrap">
+<p>The apps now report drivers' earnings straight to the CRA every year, so unreported fares are easy for the CRA to spot. Behind on past years? The CRA's Voluntary Disclosures Program may reduce penalties and interest.</p>
+<p><a href="https://docs.google.com/forms/d/e/1FAIpQLSf2n3yVWmNnxwWC0P0expfYTZoA16WJ7DYmt0wWtZqnA-UXIw/viewform" target="_blank" rel="noopener">Join the FareBooks waitlist</a> for early access and the founding-driver price.</p>
+<p>Made in Scarborough for GTA drivers. Independent: not affiliated with or endorsed by any rideshare or delivery app or the CRA. Your numbers stay in your browser and are never sent to us.</p>
+<p><a href="https://farebooksapp.github.io/privacy.html#privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://farebooksapp.github.io/privacy.html#terms" target="_blank" rel="noopener">Terms of use</a></p>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>(Math.round(n)||0).toLocaleString('en-CA',{style:'currency',currency:'CAD',minimumFractionDigits:0,maximumFractionDigits:0});
+const num=id=>Math.max(0,parseFloat($(id).value)||0);
+const LIMIT=30000,RATE=.13,QUICK=.088;
+function calc(){
+  const kind=document.querySelector('input[name=kind]:checked').value;
+  $('ridesF').classList.toggle('hide',kind==='delivery');
+  $('delF').classList.toggle('hide',kind==='rides');
+  const R=kind==='delivery'?0:num('rides'),D=kind==='rides'?0:num('del');
+  const E=num('exp'),P=num('pct')/100,T=R+D;
+  $('pctOut').textContent=Math.round(P*100)+'%';
+  const over=T>LIMIT,must=R>0||over;
+  const taxable=R+(over?D:0);
+  // whole dollars, so the rows shown always add up exactly
+  const hst=Math.round(taxable*RATE);
+  const share=T>0?taxable/T:0;
+  const itc=Math.round(E*13/113*P*share);
+  const net=Math.max(0,hst-itc);
+  const st=$('stamp'),v=$('verdict'),w=$('why');
+  if(!must){
+    st.className='stamp no';st.textContent='Not required yet';
+    v.textContent='You don\'t have to register for HST yet.';
+    w.textContent=`Your delivery earnings (${fmt(D)}) are under the $30,000 small supplier line. Watch it: if you pass $30,000 in any one quarter or over four quarters in a row, you must register. ${fmt(Math.max(0,LIMIT-Math.round(T)))} to go.`;
+  }else{
+    st.className='stamp owe';st.textContent='Must register';
+    v.textContent=R>0?'You must be registered for HST.':'You\'ve passed $30,000, so you must register.';
+    if(R>0&&!over&&D>0) w.textContent='Rideshare needs a GST/HST number from the first fare. Your delivery stays outside it until your combined total passes $30,000, unless you choose to include it.';
+    else if(R>0&&over&&D>0) w.textContent='Rideshare needs a GST/HST number from the first fare, and your combined total is over $30,000, so your delivery earnings count too.';
+    else if(R>0) w.textContent='Rideshare counts as a taxi business for HST, so the $30,000 exemption doesn\'t apply. You need a number from your first fare.';
+    else w.textContent='Your delivery earnings are over the $30,000 small supplier line, so you need a GST/HST number and must charge HST from then on.';
+  }
+  $('plateBox').classList.toggle('hide',!must);
+  $('weekly').textContent=fmt(net/52);
+  const rows=must?[
+    ['Earnings HST applies to',fmt(taxable)],
+    ['HST on those (13%)',fmt(hst)],
+    ['HST you can claim back on costs',`− ${fmt(itc)}`],
+    ['Estimated HST to send the CRA',fmt(net),'total']
+  ]:[['Total earnings counted',fmt(T)],['Room left under $30,000',fmt(Math.max(0,LIMIT-Math.round(T)))],['HST owing right now',fmt(0),'total']];
+  $('rows').innerHTML=rows.map(r=>`<div class="row ${r[2]||''}"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
+  if(must&&taxable>0){
+    const gross=taxable*(1+RATE);
+    const q=Math.round(Math.max(0,gross*QUICK-.01*Math.min(gross,LIMIT)));
+    const diff=net-q;
+    $('quick').textContent=`Quick Method check: a simplified option where you send a flat 8.8% of HST-included earnings (minus a 1% credit on the first $30,000) and skip claiming HST back on everyday costs. For you that's about ${fmt(q)}, ${diff>0?fmt(diff)+' less than':fmt(-diff)+' more than'} the regular way. You have to elect it with the CRA, so ask an accountant first.`;
+  }else $('quick').textContent='';
+  const r=$('receipt');r.classList.remove('pop');void r.offsetWidth;r.classList.add('pop');
+}
+$('f').addEventListener('input',calc);
+calc();
+}
+</script>
+</body>
+</html>
