@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome back to FareBooks</title>
+<meta name="description" content="Restore your FareBooks or FareBooks Fleet subscription on this device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f8fb,#0e1530);--card:light-dark(#ffffff,#16204a);--ink:light-dark(#0f1a3d,#eef1fb);
+--soft:light-dark(#55607e,#aab3d1);--blue:light-dark(#12317a,#7ea0ff);--field:light-dark(#12317a,#0a1230);
+--line:light-dark(#dde2ee,#2a3668);--coral:light-dark(#e2452b,#ff7a61)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1080px;margin:0 auto}
+header.band{background:var(--field);color:#fff}
+h1{font:700 clamp(38px,6vw,56px)/1.02 "Barlow Condensed",sans-serif;margin:0 0 10px}
+h2{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin:0 0 6px}
+header p{margin:0;max-width:62ch;color:#d5ddf6;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:18px}
+.plan{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.plan.hot{border-color:var(--blue)}
+.tag{align-self:flex-start;background:var(--coral);color:#fff;font-size:13px;font-weight:600;border-radius:99px;padding:2px 10px}
+.price{font:700 40px/1 "Barlow Condensed",sans-serif;color:var(--blue)}
+.price small{font:500 16px Barlow,sans-serif;color:var(--soft)}
+.plan ul{margin:4px 0 8px;padding-left:18px}
+.btn{margin-top:auto;display:block;text-align:center;text-decoration:none;font-weight:600;border-radius:10px;padding:12px;background:var(--blue);color:#fff}
+.pay{text-align:center;font-size:.9em;margin:2px 0 0}
+.btn.ghost{background:transparent;color:var(--blue);border:2px solid var(--blue)}
+.note{color:var(--soft);font-size:15px;max-width:72ch}
+.sec{margin-top:clamp(36px,5vw,56px)}
+footer{font-size:14px;color:var(--soft)}footer a,.note a{color:var(--blue)}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Welcome back</h1>
+<p>Your subscription is confirmed. Pick the app you use to turn it on in this browser.</p>
+</div></header>
+<main class="band"><div class="wrap">
+<div class="grid">
+<div class="plan hot"><b>FareBooks</b><ul><li>For rideshare and delivery drivers</li></ul><a class="btn" href="https://farebooksapp.github.io/app/?paid=218752c6">Open FareBooks</a></div>
+<div class="plan hot"><b>FareBooks Fleet</b><ul><li>For rental businesses and Turo hosts</li></ul><a class="btn" href="https://farebooksapp.github.io/fleet-app/?paid=63bab31c">Open FareBooks Fleet</a></div>
+</div>
+<p class="note">Your records are saved in each browser separately. On a new phone or computer, use "Restore from backup" at the bottom of the app to bring your records over. Need help? Email maplenordicco@gmail.com.</p>
+</div></main>
+<footer class="band wrap">
+<p>FareBooks organises records and estimates HST. It is not tax advice and files nothing for you. Independent: not affiliated with any rideshare, delivery or car-sharing app, or the CRA. Made in Scarborough.</p>
+<p><a href="https://farebooksapp.github.io/">Free HST checker</a> · <a href="https://farebooksapp.github.io/pricing.html">Prices</a> · <a href="https://farebooksapp.github.io/privacy.html">Privacy and terms</a></p>
+</footer>
+</body>
+</html>
