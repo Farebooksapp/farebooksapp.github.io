@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FareBooks Fleet: HST and profit per car</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="/assets/fonts.css" rel="stylesheet">
 <style>
 /*
 VOICE: calm money app for small car rental business owners; short labels, numbers first.
@@ -72,8 +72,8 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 </style>
 </head>
 <body>
-<div class="top">
-<div class="brand"><b>FareBooks Fleet</b><small>Early access for Ontario rental businesses and Turo hosts. Your data stays in this browser.</small></div>
+<header class="top">
+<div class="brand"><h1 style="margin:0;font:inherit"><b>FareBooks Fleet</b></h1><small>Early access for Ontario rental businesses and Turo hosts. Your data stays in this browser.</small></div>
 <nav role="tablist" id="tabs">
 <button role="tab" data-t="dash" aria-selected="true">Dashboard</button>
 <button role="tab" data-t="cars">Cars</button>
@@ -81,7 +81,7 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <button role="tab" data-t="exp">Costs</button>
 <button role="tab" data-t="year">Year-end</button>
 </nav>
-</div>
+</header>
 
 <main>
 <section id="dash" class="view">
@@ -611,7 +611,7 @@ function tShow(){const t=TU;const opts=sel=>`<option value="-1">(none)</option>`
     +`<p class="sub">Turo doesn't add HST to your trip prices. Once you're registered, Fleet shows 13% HST on Turo trips like any rental; ask your accountant whether to treat your Turo prices as already including HST.</p><div class="row"><button class="btn" type="button" id="tGo"${P.trips.length?'':' disabled'}>Import ${P.trips.length} trip${P.trips.length===1?'':'s'}</button><button class="btn ghost" type="button" id="tCancel">Cancel</button></div>`;
   $('tMap').classList.remove('hide');}
 async function tRead(f){const n=f.name.toLowerCase();let rows;
-  if(/\.(xlsx|xls)$/.test(n)){await lib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});
+  if(/\.(xlsx|xls)$/.test(n)){await lib('/assets/lib/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});
     let best=null;for(const sn of wb.SheetNames){const rr=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:''}).map(r=>r.map(c=>String(c).trim())).filter(r=>r.some(c=>c));const tt=tTable(rr);if(tt&&(!best||tt.body.length>best.body.length))best=tt;}return best;}
   const text=await f.text(),first=text.split('\n')[0],cnt=c=>(first.split(c).length-1);
   rows=tParse(text,cnt('\t')>cnt(',')?'\t':cnt(';')>cnt(',')?';':',');return tTable(rows);}
@@ -646,7 +646,7 @@ const dlErr=err=>err&&err.code==='declined'?'Download cancelled.':err&&err.code=
 const libs={};
 function lib(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete libs[src];no(new Error('load'));};document.head.appendChild(s);}));}
 async function buildXlsx(){
-  await lib('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+  await lib('/assets/lib/exceljs.min.js');
   const c=calc(),Y=S.year,inY=d=>String(d).startsWith(String(Y));
   const NAVY='FF12317A',BAND='FFF2F4FA',LINE='FFC9CFE0',GREY='FF5A6380',MONEY='$#,##0.00;-$#,##0.00';
   const wb=new ExcelJS.Workbook();wb.creator='FareBooks Fleet';wb.created=new Date();wb.title=`FareBooks Fleet ${Y} records`;wb.calcProperties.fullCalcOnLoad=true;
@@ -863,7 +863,7 @@ $('invBtn').addEventListener('click',async()=>{if(!DL)return;const I=invoiceData
   if(!I.cust||!I.rows.length){$('invMsg').textContent='No rentals for that customer in those dates.';return;}
   if(I.hst>0&&!(S.biz&&S.biz.bn)){$('invMsg').textContent='Add your GST/HST number under "Your business" first: invoices with HST must show it.';return;}
   $('invMsg').textContent='Preparing…';
-  try{await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  try{await lib('/assets/lib/jspdf.umd.min.js');
     const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'}),B=S.biz||{};let y=60;const L=54,Rr=558;
     doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Invoice',L,y);doc.setFontSize(11);doc.setFont('helvetica','normal');
     doc.text(B.name||'Your business name',Rr,y-6,{align:'right'});if(B.addr)doc.splitTextToSize(B.addr,220).forEach((l,i)=>doc.text(l,Rr,y+8+i*13,{align:'right'}));

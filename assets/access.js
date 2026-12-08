@@ -78,7 +78,7 @@
     document.body.appendChild(o);
   }
   function bar(){
-    var b=document.createElement('div');b.className='fbt';
+    var b=document.createElement('div');b.className='fbt';b.setAttribute('role','region');b.setAttribute('aria-label','Free trial');
     b.innerHTML='Free trial: '+left+' day'+(left===1?'':'s')+' left. <a href="'+(cfg.pricing||'#')+'">See prices</a>'+(portal?' · <a href="'+portal+'" rel="noopener">Already subscribed?</a>':'');
     document.body.insertBefore(b,document.body.firstChild);
   }

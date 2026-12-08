@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FareBooks: HST and records for GTA drivers</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="/assets/fonts.css" rel="stylesheet">
 <style>
 /*
 VOICE: calm money app for drivers; short labels, numbers first.
@@ -71,8 +71,8 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 </style>
 </head>
 <body>
-<div class="top">
-<div class="brand"><b>FareBooks</b><small>Early access. Your data stays in this browser.</small></div>
+<header class="top">
+<div class="brand"><h1 style="margin:0;font:inherit"><b>FareBooks</b></h1><small>Early access. Your data stays in this browser.</small></div>
 <nav role="tablist" id="tabs">
 <button role="tab" data-t="dash" aria-selected="true">Dashboard</button>
 <button role="tab" data-t="earn">Earnings</button>
@@ -80,7 +80,7 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <button role="tab" data-t="exp">Expenses</button>
 <button role="tab" data-t="year">Year-end summary</button>
 </nav>
-</div>
+</header>
 
 <main>
 <section id="dash" class="view">
@@ -658,7 +658,7 @@ function mileRows(t,src){
 async function mileFile(f){
   const n=f.name.toLowerCase();let rows;
   if(/\.(xlsx|xls|xlsm|ods)$/.test(n)){
-    await lib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+    await lib('/assets/lib/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
     let best=null;for(const sn of wb.SheetNames){const rr=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:''}).map(r=>r.map(c=>String(c).trim())).filter(r=>r.some(c=>c));const t=mileTable(rr);if(t&&(!best||t.body.length>best.body.length))best=t;}
     return best;
   }
@@ -820,7 +820,7 @@ async function pdfLines(buf){
 async function readOne(f){
   const n=f.name.toLowerCase();
   if(/\.(xlsx|xls|xlsm|ods|numbers)$/.test(n)){
-    await lib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+    await lib('/assets/lib/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
     let best=null;for(const sn of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:''}).map(r=>r.map(c=>String(c).trim())).filter(r=>r.some(c=>c));const t=toTable(rows,f.name);if(t&&(!best||t.body.length>best.body.length))best=t;}
     return best;
   }
@@ -922,7 +922,7 @@ function tables(){
 }
 const dlErr=err=>err&&err.code==='declined'?'Download cancelled.':err&&err.code==='rate_limited'?'Another download is waiting for your OK. Try again in a moment.':err&&err.code==='host_unavailable'?'This app can\'t save files. Open FareBooks in a browser or on a computer to download.':'Downloads aren\'t available here.';
 async function buildXlsx(){
-  await lib('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+  await lib('/assets/lib/exceljs.min.js');
   const c=calc(),cat=n=>CATS.find(k=>k[0]===n)||CATS[0];
   const NAVY='FF12317A',BAND='FFF2F4FA',LINE='FFC9CFE0',GREY='FF5A6380',MONEY='$#,##0.00;-$#,##0.00',PCT='0.0%',KM='#,##0 "km"';
   const wb=new ExcelJS.Workbook();wb.creator='FareBooks';wb.created=new Date();wb.title=`FareBooks ${YEAR} records`;wb.calcProperties.fullCalcOnLoad=true;
