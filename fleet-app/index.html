@@ -304,18 +304,27 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 // ESDC CPP 2026 figures; Ontario 2026 brackets, surtax, low-income reduction, health premium.
 window.FBTax=(()=>{
 const R2=v=>Math.round((v+Number.EPSILON)*100)/100;
-const T={year:2026,
+const ON26={on:[[53891,.0505],[107785,.0915],[150000,.1116],[220000,.1216],[Infinity,.1316]],
+  onBpa:12989,onSur1:[5818,.20],onSur2:[7446,.36],onReduction:300};
+const TABLES={
+ 2026:Object.assign({year:2026,onYear:2026,
   fed:[[58523,.14],[117045,.205],[181440,.26],[258482,.29],[Infinity,.33]],
   fedBpaMax:16452,fedBpaMin:14829,fedBpaFrom:181440,fedBpaTo:258482,
-  on:[[53891,.0505],[107785,.0915],[150000,.1116],[220000,.1216],[Infinity,.1316]],
-  onBpa:12989,onSur1:[5818,.20],onSur2:[7446,.36],onReduction:300,
-  ybe:3500,ympe:74600,yampe:85000,cppSe:.119,cppSeBase:.099,cppEmp:.0595,cpp2Se:.08,cpp2Emp:.04};
+  ybe:3500,ympe:74600,yampe:85000,cppSe:.119,cppSeBase:.099,cppEmp:.0595,cpp2Se:.08,cpp2Emp:.04},ON26),
+ // 2027: CRA indexation page (federal brackets, BPA); CRA CPP page (YMPE 76,700, 5.75%/11.5%);
+ // base CPP rate 9.5% (Canada Gazette SI/2026-62); YAMPE 87,400. Ontario 2027 amounts not published yet: 2026 used.
+ 2027:Object.assign({year:2027,onYear:2026,
+  fed:[[60044,.14],[120088,.205],[186157,.26],[265203,.29],[Infinity,.33]],
+  fedBpaMax:16879,fedBpaMin:15214,fedBpaFrom:186157,fedBpaTo:265203,
+  ybe:3500,ympe:76700,yampe:87400,cppSe:.115,cppSeBase:.095,cppEmp:.0575,cpp2Se:.08,cpp2Emp:.04},ON26)};
+const table=y=>TABLES[y]||TABLES[y>2027?2027:2026];
+let T=TABLES[2026];
 const brackets=(inc,b)=>{let t=0,lo=0;for(const [hi,r] of b){if(inc<=lo)break;t+=(Math.min(inc,hi)-lo)*r;lo=hi;}return t;};
 const ohp=ti=>ti<=20000?0:ti<=36000?Math.min(300,.06*(ti-20000)):ti<=48000?Math.min(450,300+.06*(ti-36000)):ti<=72000?Math.min(600,450+.25*(ti-48000)):ti<=200000?Math.min(750,600+.25*(ti-72000)):Math.min(900,750+.25*(ti-200000));
 // Income tax + CPP for an Ontario resident with employment income E (CPP already taken off by the employer)
 // and self-employment net income S. Returns the full breakdown.
-function personal(E,S){
-  E=Math.max(0,+E||0);S=Math.max(0,+S||0);
+function personal(E,S,yr){
+  T=table(yr||2026);E=Math.max(0,+E||0);S=Math.max(0,+S||0);
   const pEmp=Math.max(0,Math.min(E,T.ympe)-T.ybe),pTot=Math.max(0,Math.min(E+S,T.ympe)-T.ybe),pSe=pTot-pEmp;
   const qEmp=Math.max(0,Math.min(E,T.yampe)-T.ympe),qTot=Math.max(0,Math.min(E+S,T.yampe)-T.ympe),qSe=qTot-qEmp;
   const cppSe=pSe*T.cppSe,cpp2Se=qSe*T.cpp2Se;
@@ -331,8 +340,8 @@ function personal(E,S){
   return{taxable,cppSe,cpp2Se,cpp:cppSe+cpp2Se,fed,on:on2+prem,onTax:on2,ohp:prem,total:cppSe+cpp2Se+fed+on2+prem};
 }
 // What the business adds: tax and CPP with the business minus tax without it.
-function setAside(S,E){
-  const a=personal(E,S),b=personal(E,0);
+function setAside(S,E,yr){
+  const a=personal(E,S,yr),b=personal(E,0,yr);
   const cpp=R2(a.cpp),tax=R2((a.fed+a.on)-(b.fed+b.on));
   return{cpp,tax,total:R2(cpp+tax),detail:a};
 }
@@ -380,7 +389,7 @@ async function shrink(file){
   try{const bmp=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
     return await new Promise(ok=>c.toBlob(b=>ok(b||file),'image/jpeg',.85));}catch(e){return file;}
 }
-return{T,personal,setAside,quick,ics,readReceipt,ohp,brackets,R2};
+return{T,table,personal,setAside,quick,ics,readReceipt,ohp,brackets,R2};
 })();
 </script>
 <script>

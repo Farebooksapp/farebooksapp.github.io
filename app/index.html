@@ -86,6 +86,14 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <section id="dash" class="view">
 <div class="row" style="margin-bottom:12px"><label style="max-width:220px">Tax year<select id="yearSel"></select></label></div>
 <div id="alerts"></div>
+<div class="card" id="dTrack" hidden style="margin-bottom:16px">
+<h2>How close am I to $30,000?</h2>
+<p class="sub" style="margin:8px 0 0">This quarter (<span id="tQName"></span>)</p>
+<div class="meter" role="progressbar" aria-label="This quarter toward $30,000" aria-valuemin="0" aria-valuemax="30000" id="tQBar"><i id="tQ"></i></div>
+<p class="sub" style="margin:8px 0 0">Last four quarters</p>
+<div class="meter" role="progressbar" aria-label="Last four quarters toward $30,000" aria-valuemin="0" aria-valuemax="30000" id="t4Bar"><i id="t4"></i></div>
+<p id="tTxt" style="margin:10px 0 0"></p>
+</div>
 <div class="grid">
 <div class="card">
 <h2>Estimated HST to send the CRA this year</h2>
@@ -262,18 +270,27 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 // ESDC CPP 2026 figures; Ontario 2026 brackets, surtax, low-income reduction, health premium.
 window.FBTax=(()=>{
 const R2=v=>Math.round((v+Number.EPSILON)*100)/100;
-const T={year:2026,
+const ON26={on:[[53891,.0505],[107785,.0915],[150000,.1116],[220000,.1216],[Infinity,.1316]],
+  onBpa:12989,onSur1:[5818,.20],onSur2:[7446,.36],onReduction:300};
+const TABLES={
+ 2026:Object.assign({year:2026,onYear:2026,
   fed:[[58523,.14],[117045,.205],[181440,.26],[258482,.29],[Infinity,.33]],
   fedBpaMax:16452,fedBpaMin:14829,fedBpaFrom:181440,fedBpaTo:258482,
-  on:[[53891,.0505],[107785,.0915],[150000,.1116],[220000,.1216],[Infinity,.1316]],
-  onBpa:12989,onSur1:[5818,.20],onSur2:[7446,.36],onReduction:300,
-  ybe:3500,ympe:74600,yampe:85000,cppSe:.119,cppSeBase:.099,cppEmp:.0595,cpp2Se:.08,cpp2Emp:.04};
+  ybe:3500,ympe:74600,yampe:85000,cppSe:.119,cppSeBase:.099,cppEmp:.0595,cpp2Se:.08,cpp2Emp:.04},ON26),
+ // 2027: CRA indexation page (federal brackets, BPA); CRA CPP page (YMPE 76,700, 5.75%/11.5%);
+ // base CPP rate 9.5% (Canada Gazette SI/2026-62); YAMPE 87,400. Ontario 2027 amounts not published yet: 2026 used.
+ 2027:Object.assign({year:2027,onYear:2026,
+  fed:[[60044,.14],[120088,.205],[186157,.26],[265203,.29],[Infinity,.33]],
+  fedBpaMax:16879,fedBpaMin:15214,fedBpaFrom:186157,fedBpaTo:265203,
+  ybe:3500,ympe:76700,yampe:87400,cppSe:.115,cppSeBase:.095,cppEmp:.0575,cpp2Se:.08,cpp2Emp:.04},ON26)};
+const table=y=>TABLES[y]||TABLES[y>2027?2027:2026];
+let T=TABLES[2026];
 const brackets=(inc,b)=>{let t=0,lo=0;for(const [hi,r] of b){if(inc<=lo)break;t+=(Math.min(inc,hi)-lo)*r;lo=hi;}return t;};
 const ohp=ti=>ti<=20000?0:ti<=36000?Math.min(300,.06*(ti-20000)):ti<=48000?Math.min(450,300+.06*(ti-36000)):ti<=72000?Math.min(600,450+.25*(ti-48000)):ti<=200000?Math.min(750,600+.25*(ti-72000)):Math.min(900,750+.25*(ti-200000));
 // Income tax + CPP for an Ontario resident with employment income E (CPP already taken off by the employer)
 // and self-employment net income S. Returns the full breakdown.
-function personal(E,S){
-  E=Math.max(0,+E||0);S=Math.max(0,+S||0);
+function personal(E,S,yr){
+  T=table(yr||2026);E=Math.max(0,+E||0);S=Math.max(0,+S||0);
   const pEmp=Math.max(0,Math.min(E,T.ympe)-T.ybe),pTot=Math.max(0,Math.min(E+S,T.ympe)-T.ybe),pSe=pTot-pEmp;
   const qEmp=Math.max(0,Math.min(E,T.yampe)-T.ympe),qTot=Math.max(0,Math.min(E+S,T.yampe)-T.ympe),qSe=qTot-qEmp;
   const cppSe=pSe*T.cppSe,cpp2Se=qSe*T.cpp2Se;
@@ -289,8 +306,8 @@ function personal(E,S){
   return{taxable,cppSe,cpp2Se,cpp:cppSe+cpp2Se,fed,on:on2+prem,onTax:on2,ohp:prem,total:cppSe+cpp2Se+fed+on2+prem};
 }
 // What the business adds: tax and CPP with the business minus tax without it.
-function setAside(S,E){
-  const a=personal(E,S),b=personal(E,0);
+function setAside(S,E,yr){
+  const a=personal(E,S,yr),b=personal(E,0,yr);
   const cpp=R2(a.cpp),tax=R2((a.fed+a.on)-(b.fed+b.on));
   return{cpp,tax,total:R2(cpp+tax),detail:a};
 }
@@ -338,7 +355,7 @@ async function shrink(file){
   try{const bmp=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
     return await new Promise(ok=>c.toBlob(b=>ok(b||file),'image/jpeg',.85));}catch(e){return file;}
 }
-return{T,personal,setAside,quick,ics,readReceipt,ohp,brackets,R2};
+return{T,table,personal,setAside,quick,ics,readReceipt,ohp,brackets,R2};
 })();
 </script>
 <script>
@@ -360,7 +377,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const today=new Date();let YEAR=+S.year||today.getFullYear();
 const inYear=d=>String(d).startsWith(String(YEAR));
-const TAXYEAR=2026;
+const RATES=()=>{const tb=FBTax.table(YEAR);return tb.year===YEAR&&tb.onYear===YEAR?`${YEAR} Ontario rates`:tb.year===YEAR?`${YEAR} federal and CPP rates, ${tb.onYear} Ontario rates (Ontario's ${YEAR} amounts aren't out yet)`:`${tb.year} rates (${YEAR} rates aren't loaded yet)`;};
 
 $('xCat').innerHTML=CATS.map(c=>`<option>${esc(c[0])}</option>`).join('');
 for(const id of ['eDate','tDate','xDate'])$(id).valueAsDate=today;
@@ -459,16 +476,16 @@ function extra(c){
   // net business income for income tax: regular = fares + tips - costs after HST back; Quick Method keeps the
   // difference between HST charged and HST sent as income, and costs stay HST-included
   const ni=method==='quick'?r2(c.total+c.tips-c.bizExp+(c.collected-quickNet)):c.kept;
-  const other=+S.otherInc||0,tx=FBTax.setAside(Math.max(0,ni),other);
+  const other=+S.otherInc||0,tx=FBTax.setAside(Math.max(0,ni),other,YEAR);
   const dl=deadline(),weeksLeft=Math.max(1,Math.ceil(dl.days/7));
   const hstLeft=Math.max(0,hstDue-(+S.setAside||0)),taxLeft=Math.max(0,tx.total-(+S.taxSet||0));
   const weekly=r2((hstLeft+taxLeft)/weeksLeft);
   // pace for the full year (current year only, after the first four weeks)
   let pace=null;const doy=Math.floor((today-new Date(YEAR,0,1))/864e5)+1;
-  if(YEAR===today.getFullYear()&&doy>=28&&ni>0){const full=r2(ni*(YEAR%4===0?366:365)/doy);pace={ni:full,tax:FBTax.setAside(full,other)};}
+  if(YEAR===today.getFullYear()&&doy>=28&&ni>0){const full=r2(ni*(YEAR%4===0?366:365)/doy);pace={ni:full,tax:FBTax.setAside(full,other,YEAR)};}
   const summaryLines=[``,`GST/HST RETURN LINES (${method==='quick'?'Quick Method':'regular method'}, ${S.filing==='quarterly'?'quarterly':'yearly'} filer)`];
   for(const p of P){const v=method==='quick'?p.quick:p;summaryLines.push(`  ${p.name}: line 101 ${fmt2(v.l101)} · line 105 ${fmt2(v.l105)} · line 108 ${fmt2(v.l108)} · line 109 ${fmt2(v.l109)}`);}
-  summaryLines.push(``,`INCOME TAX AND CPP ON THE DRIVING (estimate, ${TAXYEAR} Ontario rates)`,`  Net business income:       ${fmt2(Math.max(0,ni))}`,`  CPP (self-employed):       ${fmt2(tx.cpp)}`,`  Income tax (fed. + Ont.):  ${fmt2(tx.tax)}`,`  Total to set aside:        ${fmt2(tx.total)}`,`  Assumes no other deductions or credits${other?` and ${fmt2(other)} of other income`:''}; capital cost allowance not included.`);
+  summaryLines.push(``,`INCOME TAX AND CPP ON THE DRIVING (estimate, ${RATES()})`,`  Net business income:       ${fmt2(Math.max(0,ni))}`,`  CPP (self-employed):       ${fmt2(tx.cpp)}`,`  Income tax (fed. + Ont.):  ${fmt2(tx.tax)}`,`  Total to set aside:        ${fmt2(tx.total)}`,`  Assumes no other deductions or credits${other?` and ${fmt2(other)} of other income`:''}; capital cost allowance not included.`);
   return{P,regNet,quickNet,method,hstNet,hstDue,ni,tx,weekly,hstLeft,taxLeft,weeksLeft,dl,pace,summaryLines};
 }
 function renderExtra(c,X){
@@ -482,7 +499,7 @@ function renderExtra(c,X){
   // income tax + CPP
   $('tBig').textContent=fmt(X.tx.total);
   $('tRows').innerHTML=kv([['Net income from driving',fmt2(Math.max(0,X.ni))],['CPP (you pay both halves)',fmt2(X.tx.cpp)],['Income tax (federal and Ontario)',fmt2(X.tx.tax)],['Still to set aside',fmt2(X.taxLeft)]].concat(X.pace?[['If you keep this pace all year',fmt(X.pace.tax.total)]]:[]));
-  $('taxNote').textContent=`Estimate with ${TAXYEAR} Ontario rates${YEAR!==TAXYEAR?` (${YEAR} rates aren't loaded yet)`:''}. Assumes no other deductions or credits, like RRSP or tuition; depreciation on your car would lower it. Self-employed income tax is due April 30, ${YEAR+1}.`;
+  $('taxNote').textContent=`Estimate with ${RATES()}. Assumes no other deductions or credits, like RRSP or tuition; depreciation on your car would lower it. Self-employed income tax is due April 30, ${YEAR+1}.`;
   // weekly
   $('wBig').textContent=X.dl.days>=0?fmt(X.weekly):'—';
   $('wRows').innerHTML=kv([['HST still to set aside',fmt2(X.hstLeft)],['Income tax and CPP still to set aside',fmt2(X.taxLeft)],['Weeks until April 30',X.dl.days>=0?String(X.weeksLeft):'0']]);
@@ -574,9 +591,15 @@ function render(){
   $('dKept').textContent=fmt(c.kept);
   $('dKeptRows').innerHTML=kv([['Fares and delivery earnings',fmt2(c.total)],['Tips',fmt2(c.tips)],['Work share of your costs','− '+fmt2(c.bizExp)],['HST claimed back on costs','+ '+fmt2(c.itc)]]);
   const al=[];
-  if(c.rides>0)al.push(['You drive rideshare, so you need a GST/HST number from your first fare. Make sure every ride app you drive for has it.','']);
+  if(c.rides>0&&c.deliv>0&&!c.over)al.push(['Your rides need a GST/HST number from your first fare. Your delivery joins once rides and delivery together pass $30,000, or sooner if you choose to add it.','']);
+  else if(c.rides>0)al.push(['You drive rideshare, so you need a GST/HST number from your first fare. Make sure every ride app you drive for has it.','']);
   const qNow=qOf(ymd(today)),qt=c.sup.qTot;let last4=0;for(let k=qNow-3;k<=qNow;k++)last4+=qt[k]||0;
-  if(!c.over&&c.deliv>0){const room=Math.min(LIMIT-(qt[qNow]||0),LIMIT-last4);al.push([`Delivery: HST starts if your rides and delivery together pass $30,000 in one quarter or over four quarters in a row. This quarter so far: ${fmt(qt[qNow]||0)}. Last four quarters: ${fmt(last4)}. About ${fmt(Math.max(0,room))} to go.`,room<5000?'':'ok']);}
+  {const show=!c.over&&S.earn.some(e=>!RIDE(e.app));$('dTrack').hidden=!show;
+   if(show){const q=qt[qNow]||0,pq=Math.min(100,q/LIMIT*100),p4=Math.min(100,last4/LIMIT*100);
+    $('tQName').textContent=qName(qNow);$('tQ').style.width=pq+'%';$('t4').style.width=p4+'%';
+    $('tQBar').setAttribute('aria-valuenow',Math.round(q));$('t4Bar').setAttribute('aria-valuenow',Math.round(last4));
+    $('tQBar').setAttribute('aria-valuetext',fmt(q)+' of $30,000');$('t4Bar').setAttribute('aria-valuetext',fmt(last4)+' of $30,000');
+    $('tTxt').textContent=`You've earned ${fmt(q)} of the $30,000 this quarter and ${fmt(last4)} over the last four quarters. Pass $30,000 in one quarter and you register right away; pass it over four quarters and you have until the end of the next month. Estimate only.`;}}
   if(c.over&&c.deliv>0)al.push([c.sup.start.type==='quarter'?`You passed $30,000 within one quarter (${qName(c.sup.start.q)}) on the week of ${c.crossed}, so HST applies to your delivery from the trip that went over. Register within 29 days if you haven\'t.`:`Your rides and delivery passed $30,000 over four quarters in a row (to ${qName(c.sup.start.q)}), so HST applies to your delivery from ${c.crossedLong}. Register within 29 days if you haven\'t.`,'']);
   if(c.rides>0&&!c.fees)al.push(['Add your ride apps\' service fees (on your tax summary) under Expenses. Your fares are counted before the fee, so "what you kept" looks too high without them.','ok']);
   if(!c.totKm)al.push(['No mileage logged yet. Without a log, the CRA can deny your car expenses.','']);
@@ -954,7 +977,7 @@ async function buildXlsx(){
   section('GST/HST (Ontario 13%)');line('HST on ride fares',c.hstRides);line(c.later?`HST on delivery (none in ${YEAR}; starts ${c.crossedLong}, over $30,000 in four quarters)`:c.over?`HST on delivery (from ${c.crossed}, ${c.sup.start.type==='quarter'?'over $30,000 in one quarter':'over $30,000 in four quarters'})`:'HST on delivery (under the $30,000 tests)',c.hstDeliv);
   line('Estimated input tax credits (ITCs)',-c.itc);line('Estimated net HST to send',c.owed,MONEY,true);line('Set aside so far',+S.setAside||0);gap();
   section('What you kept (before income tax and CPP)');line('Earnings and tips',c.total+c.tips);line('Work share of costs',-c.bizExp);line('HST claimed back on costs',c.itc);line('Kept',c.kept,MONEY,true);gap();
-  {const X=extra(c);section(`Income tax and CPP on the driving (estimate, ${TAXYEAR} Ontario rates)`);line('Net business income',Math.max(0,X.ni));line('CPP (self-employed, both halves)',X.tx.cpp);line('Income tax (federal and Ontario)',X.tx.tax);line('Total to set aside',X.tx.total,MONEY,true);line('Already set aside',+S.taxSet||0);gap();
+  {const X=extra(c);section(`Income tax and CPP on the driving (estimate, ${RATES()})`);line('Net business income',Math.max(0,X.ni));line('CPP (self-employed, both halves)',X.tx.cpp);line('Income tax (federal and Ontario)',X.tx.tax);line('Total to set aside',X.tx.total,MONEY,true);line('Already set aside',+S.taxSet||0);gap();
    section(`GST/HST return lines (${X.method==='quick'?'Quick Method':'regular method'}, ${S.filing==='quarterly'?'quarterly':'yearly'} filer)`,'');
    for(const pd of X.P){const v=X.method==='quick'?pd.quick:pd;const hr=S1.getRow(r++);hr.values=[pd.name,''];hr.getCell(1).font={bold:true};
      line(X.method==='quick'?'Line 101: sales including HST':'Line 101: sales before HST',v.l101);line(X.method==='quick'?'Line 105: 8.8% of line 101, less the 1% credit':'Line 105: HST charged',v.l105);line(X.method==='quick'?'Line 108: HST on capital purchases':'Line 108: ITCs',v.l108);line('Line 109: net tax (negative = refund)',v.l109,MONEY,true);}
