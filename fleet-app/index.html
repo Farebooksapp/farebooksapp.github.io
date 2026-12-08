@@ -132,7 +132,7 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <label>Price before HST<input type="number" id="cPrice" min="0" step="0.01" required inputmode="decimal"></label>
 <label>HST paid (0 if bought privately)<input type="number" id="cHst" min="0" step="0.01" inputmode="decimal"></label>
 <label>Insurance renews<input type="date" id="cIns"></label>
-<label>Plate sticker expires<input type="date" id="cPlateExp"></label>
+<label>Plate renewal due<input type="date" id="cPlateExp"></label>
 <label>Depreciation class<select id="cCls"><option value="10">Class 10 (30%)</option><option value="16">Class 16 (40%)</option></select></label>
 <button class="btn" type="submit">Add car</button>
 </form>
@@ -152,7 +152,7 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <form class="add" id="rnForm">
 <label>Car<select id="rnCar"></select></label>
 <label>Insurance renews<input type="date" id="rnIns"></label>
-<label>Plate sticker expires<input type="date" id="rnPlate"></label>
+<label>Plate renewal due<input type="date" id="rnPlate"></label>
 <label>Next oil change<input type="date" id="rnOil"></label>
 <button class="btn" type="submit">Save dates</button>
 </form>
@@ -538,6 +538,7 @@ function summaryText(c){
   L.push(P('HST start date',c.hstStart?c.hstStart:'Not registered (under $30,000)'),P('HST charged on rentals',fmt2(c.hstRent)),P('HST in deposits kept',fmt2(c.hstDep)),P('HST charged on cars sold',fmt2(c.hstSales)),P('Input tax credits on costs',fmt2(c.itcCosts)),P('Input tax credits on cars bought',fmt2(c.itcCars)),P(c.net<0?'Estimated refund':'Estimated net HST',fmt2(Math.abs(c.net))),P('Set aside so far',fmt2(+S.setAside||0)));
   if(c.hstStart){L.push(``,`GST/HST RETURN LINES (${S.method==='quick'?'Quick Method':'regular method'}, ${S.filing==='quarterly'?'quarterly':'yearly'} filer)`);for(const pd of periods(c)){const v=S.method==='quick'?pd.quick:pd;L.push(`  ${pd.name}: line 101 ${fmt2(v.l101)} · line 105 ${fmt2(v.l105)} · line 108 ${fmt2(v.l108)} · line 109 ${fmt2(v.l109)}`);}}
   L.push(``,`Yearly filers: payment due April 30, ${Y+1}; return due June 15, ${Y+1} (sole proprietors).`,`Corporations have different deadlines. Figures are estimates for the accountant to review.`);
+  if(c.before.length)L.push(``,`Cars bought before the HST start date: ${c.before.map(x=>`${x.name} (HST paid ${fmt2(x.hst)})`).join(', ')}.`,`A new registrant may be able to claim back some HST on business property on hand when it`,`registers; the amount depends on each car's value on the start date, so it is not included`,`above. Ask your accountant.`);
   return L.join('\n');
 }
 function add(k,obj){S[k].push(Object.assign({id:uid()},obj));save();render();}
@@ -678,6 +679,7 @@ async function buildXlsx(){
       line(qm?'Line 101: rentals including HST':'Line 101: sales before HST',v.l101);line(qm?'Line 105: 8.8% less the 1% credit, plus HST on cars sold':'Line 105: HST charged',v.l105);line(qm?'Line 108: HST on cars bought':'Line 108: ITCs',v.l108);line('Line 109: net tax (negative = refund)',v.l109,MONEY,true);}
     line('Regular method, net HST for the year',r2(PP.reduce((a,x)=>a+x.l109,0)));line('Quick Method, net HST for the year',r2(PP.reduce((a,x)=>a+x.quick.l109,0)));gap();}
   const notes=[`Yearly filers (sole proprietors): ${Y} HST payment due April 30, ${Y+1}; return due June 15, ${Y+1}. Corporations have different deadlines.`,'Rental cars are not "passenger vehicles", so the $39,000 cost limit and the car loan interest limit don\'t apply. Depreciation (CCA) is on the Cars sheet for your accountant.','FareBooks Fleet is not affiliated with the CRA.'];
+  if(c.before.length)notes.splice(2,0,`Cars bought before the HST start date: ${c.before.map(x=>`${x.name} (HST paid ${fmt2(x.hst)})`).join(', ')}. A new registrant may be able to claim back some HST on business property on hand when it registers; the amount depends on each car's value on the start date, so it is not included above. Ask your accountant.`);
   for(const n of notes){S1.mergeCells(r,1,r,2);const cl=S1.getCell(r,1);cl.value=n;cl.font={size:10,color:{argb:GREY}};cl.alignment={wrapText:true,vertical:'top'};S1.getRow(r).height=30;r++;}
   print(S1,false);
   const sheet=(name,heading,cols,rows,totals,landscape)=>{
@@ -694,7 +696,7 @@ async function buildXlsx(){
   const X=[...c.expRows].sort((a,b)=>a.date.localeCompare(b.date));
   sheet('Costs',`FareBooks Fleet ${Y} costs`,[['Date',13,'yyyy-mm-dd'],['Car',24],['Category',26],['Amount paid (HST incl.)',16,MONEY],['HST claimed back',15,MONEY],['Cost after HST back',16,MONEY],['Note',26]],
     X.map((x,i)=>[d(x.date),carName(x.car),x.cat,x.amt,x.itc,{formula:`D${4+i}-E${4+i}`,result:x.ded},x.note||'']),[4,5,6],true);
-  sheet('Cars',`FareBooks Fleet cars and capital cost (for the CCA schedule)`,[['Car',26],['Plate',12],['Date bought',13,'yyyy-mm-dd'],['Price before HST',15,MONEY],['HST paid',13,MONEY],['HST claimed back',15,MONEY],['Capital cost for CCA',16,MONEY],['Class',8],['Date sold',13,'yyyy-mm-dd'],['Sale price before HST',15,MONEY],['HST charged on sale',15,MONEY],['Insurance renews',13,'yyyy-mm-dd'],['Plate sticker expires',13,'yyyy-mm-dd'],['Next oil change',13,'yyyy-mm-dd']],
+  sheet('Cars',`FareBooks Fleet cars and capital cost (for the CCA schedule)`,[['Car',26],['Plate',12],['Date bought',13,'yyyy-mm-dd'],['Price before HST',15,MONEY],['HST paid',13,MONEY],['HST claimed back',15,MONEY],['Capital cost for CCA',16,MONEY],['Class',8],['Date sold',13,'yyyy-mm-dd'],['Sale price before HST',15,MONEY],['HST charged on sale',15,MONEY],['Insurance renews',13,'yyyy-mm-dd'],['Plate renewal due',13,'yyyy-mm-dd'],['Next oil change',13,'yyyy-mm-dd']],
     c.carRows.map(x=>[x.name,x.plate||'',d(x.bought),+x.price||0,x.hst,x.itc,x.capCost,+x.cls,x.soldDate?d(x.soldDate):null,x.soldDate?+x.soldPrice||0:null,x.saleHst,x.insExp?d(x.insExp):null,x.plateExp?d(x.plateExp):null,x.oilDue?d(x.oilDue):null]),[4,5,6,7,10,11],true);
   const ids=[...S.cars.map(x=>x.id),'fleet'].filter(id=>c.perCar[id]);for(const id in c.perCar)if(!ids.includes(id))ids.push(id);
   sheet('By car',`FareBooks Fleet ${Y} profit per car (before depreciation)`,[['Car',30],['Rental weeks',12,'0'],['Income',15,MONEY],['Costs after HST back',17,MONEY],['Profit',15,MONEY],['Share of the year rented',14,'0%']],
@@ -738,7 +740,7 @@ $('sampleBtn').addEventListener('click',()=>{
     ex(ds,null,'GPS trackers and dash cams',33.9,'Tracking plan');ex(ds,null,'Bank fees',12,'');}
   ex(`${y}-03-18`,A,'Repairs and maintenance',612.5,'Brakes');ex(`${y}-05-06`,B,'Tires',904,'All-season tires');
   ex(`${y}-06-22`,C,'Repairs and maintenance',338.75,'Oil change and filters');ex(`${y}-09-15`,A,'Cleaning and car washes',85,'Detail');
-  ex(`${y}-10-30`,D,'Licence plates and registration',59,'Plate sticker');ex(`${y}-11-12`,C,'Tires',1130,'Winter tires');
+  ex(`${y}-10-30`,D,'Repairs and maintenance',113,'Safety inspection');ex(`${y}-11-12`,C,'Tires',1130,'Winter tires');
   ex(`${y}-11-20`,null,'Accounting and legal fees',565,'Bookkeeping review');
   // renewals, payments, deposits and tickets
   const t0=iso(today);A.insExp=addDays(t0,21);A.plateExp=`${y+1}-03-14`;A.oilDue=addDays(t0,45);C.insExp=`${y+1}-02-12`;C.plateExp=`${y+1}-06-30`;D.insExp=`${y+1}-08-20`;D.plateExp=`${y+1}-08-20`;D.oilDue=addDays(t0,10);
@@ -791,7 +793,7 @@ function usage(car){
 }
 function renewals(){
   const out=[],t=iso(today),soon=addDays(t,30);
-  for(const c of S.cars){if(c.soldDate)continue;for(const [k,lab] of [['insExp','insurance renewal'],['plateExp','plate sticker'],['oilDue','oil change']]){const d=c[k];if(!d)continue;if(d<=soon)out.push({car:c.name,what:lab,date:d,late:d<t});}}
+  for(const c of S.cars){if(c.soldDate)continue;for(const [k,lab] of [['insExp','insurance renewal'],['plateExp','plate renewal'],['oilDue','oil change']]){const d=c[k];if(!d)continue;if(d<=soon)out.push({car:c.name,what:lab,date:d,late:d<t});}}
   return out.sort((a,b)=>a.date.localeCompare(b.date));
 }
 function renderExtra(c){
@@ -837,7 +839,7 @@ function calEvents(){
   const c=calc(),Y=+S.year,ev=[];
   if(c.hstStart){if(S.filing==='quarterly')periods(c).forEach(p=>ev.push({date:p.due.file,title:`File and pay HST for ${p.name}`,note:'Quarterly GST/HST return and payment due. FareBooks Fleet shows the line amounts.'}));
     else ev.push({date:`${Y+1}-04-30`,title:`Pay ${Y} HST`,note:'Payment deadline for yearly HST filers (sole proprietors).'},{date:`${Y+1}-06-15`,title:`File ${Y} HST return`,note:'Filing deadline for yearly HST filers (sole proprietors).'});}
-  for(const car of S.cars){if(car.soldDate)continue;for(const [k,lab] of [['insExp','Insurance renewal'],['plateExp','Plate sticker renewal'],['oilDue','Oil change']])if(car[k]&&car[k]>=iso(today))ev.push({date:car[k],title:`${lab}: ${car.name}`,note:car.plate?`Plate ${car.plate}`:''});}
+  for(const car of S.cars){if(car.soldDate)continue;for(const [k,lab] of [['insExp','Insurance renewal'],['plateExp','Plate renewal'],['oilDue','Oil change']])if(car[k]&&car[k]>=iso(today))ev.push({date:car[k],title:`${lab}: ${car.name}`,note:car.plate?`Plate ${car.plate}`:''});}
   const day=$('fRemDay').value||'MO',map={SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6};const d=new Date(today);d.setDate(d.getDate()+((map[day]-d.getDay()+7)%7||7));
   ev.push({date:iso(d),time:'09:00',rrule:`FREQ=WEEKLY;BYDAY=${day}`,title:'Log this week\'s rentals and payments in FareBooks Fleet',note:'Weekly reminder from FareBooks Fleet.'});
   return ev;
