@@ -46,13 +46,14 @@ html{scroll-padding-top:20px}
 <body>
 <main>
 <h1>FareBooks privacy and terms</h1>
-<p class="meta">Last updated December 7, 2026. FareBooks is a working name used by Kajenan Mamugan, a sole proprietor in Scarborough, Ontario.</p>
+<p class="meta">Last updated December 8, 2026. FareBooks is a working name used by Kajenan Mamugan, a sole proprietor in Scarborough, Ontario.</p>
 <nav class="scroll" aria-label="Sections"><a href="#privacy">Privacy policy</a><a href="#terms">Terms of use</a><a href="#contact">Contact</a></nav>
 
 <div class="glance">
 <strong>At a glance</strong>
 <ul>
-<li>The free HST checkers and the FareBooks and FareBooks Fleet prototypes keep your numbers in your own browser. We never see them.</li>
+<li>The free HST checkers and the FareBooks and FareBooks Fleet apps keep your numbers in your own browser. We never see them.</li>
+<li>If you buy a plan, Stripe handles your payment. We get your name, email, plan and payment status, never your card number.</li>
 <li>If you choose to scan a receipt, the photo is sent to Anthropic's Claude to read the date and total. Nothing else leaves your browser.</li>
 <li>If you join a waitlist, we keep your name, contact details and answers to tell you about early access, and only message you if you said yes.</li>
 <li>FareBooks gives estimates and organises records. It is not tax, legal or accounting advice, and it does not file anything for you.</li>
@@ -72,9 +73,10 @@ html{scroll-padding-top:20px}
 <li><strong>"Do I owe HST?" checker:</strong> the numbers you type are calculated inside your browser. They are not sent to us or stored by us.</li>
 <li><strong>FareBooks Fleet waitlist form:</strong> business name, your name, email or mobile number, how many cars you rent out, whether you're registered for GST/HST, any comments you choose to write, and whether you agree to be contacted. We use this to tell you about early access and the founding price, to invite testers, and to learn what rental businesses need.</li>
 <li><strong>Car rental HST checker:</strong> works like the driver checker. The numbers you type stay in your browser.</li>
-<li><strong>App prototypes (FareBooks and FareBooks Fleet):</strong> earnings, mileage, expenses, cars, rentals, customer names, payments and business details you enter are saved only in your own browser's storage on your device. They are not sent to us. Invoices, spreadsheets and calendar files are made on your device. Clearing your browser data or using "Clear all data" deletes everything. If you enter your customers' names, you're responsible for having their permission to keep them.</li>
-<li><strong>Receipt scanning (optional):</strong> when you choose a photo to scan, it is sent to Anthropic's Claude service, which reads the date, total and store name and sends them back to fill in the form. FareBooks does not receive or keep the photo. In the driver app, a copy of the photo is saved in your own browser with the expense. Don't scan anything you don't want sent to Anthropic; you can always type the amounts instead.</li>
+<li><strong>The apps (FareBooks at farebooksapp.github.io/app and FareBooks Fleet at farebooksapp.github.io/fleet-app, plus their testing versions):</strong> earnings, mileage, expenses, cars, rentals, customer names, payments and business details you enter are saved only in your own browser's storage on your device. They are not sent to us. Invoices, spreadsheets and calendar files are made on your device. Clearing your browser data or using "Clear all data" deletes everything. If you enter your customers' names, you're responsible for having their permission to keep them.</li>
+<li><strong>Receipt scanning (optional, testing versions only):</strong> when you choose a photo to scan, it is sent to Anthropic's Claude service, which reads the date, total and store name and sends them back to fill in the form. FareBooks does not receive or keep the photo. In the driver app, a copy of the photo is saved in your own browser with the expense. Don't scan anything you don't want sent to Anthropic; you can always type the amounts instead.</li>
 <li><strong>Trip tracking (optional):</strong> while you use Start trip, your phone's location is used inside your browser to measure distance. Locations are not sent to us or anyone else; only the distance and start and end times are kept, in your browser.</li>
+<li><strong>Payments:</strong> paid plans are bought through Stripe's secure checkout. Stripe collects your card details; FareBooks receives your name, email, the plan you chose, and whether payments went through, so we can give you access, send receipts and handle refunds. The app also remembers on your device that you've paid and when your 14-day free trial started.</li>
 </ul>
 <p>We do not ask for, and you should never send us, your Social Insurance Number, CRA login, any driver app login, or banking details.</p>
 
@@ -84,14 +86,16 @@ html{scroll-padding-top:20px}
 <h3>Who else handles your information</h3>
 <ul>
 <li><strong>Google</strong> (Google Forms and Google Drive) stores waitlist answers.</li>
-<li><strong>GitHub</strong> hosts the free checkers and this page at farebooksapp.github.io, and may log technical details such as your IP address, as most websites do.</li>
-<li><strong>Anthropic</strong> hosts the FareBooks and FareBooks Fleet prototypes and may log similar technical details. If you use receipt scanning, Anthropic's Claude processes the photo to read it.</li>
+<li><strong>GitHub</strong> hosts the free checkers, the apps and this page at farebooksapp.github.io, and may log technical details such as your IP address, as most websites do.</li>
+<li><strong>Stripe</strong> processes payments for paid plans under its own privacy policy and keeps the records payment law requires.</li>
+<li><strong>Anthropic</strong> hosts the testing versions of the apps and may log similar technical details. If you use receipt scanning, Anthropic's Claude processes the photo to read it.</li>
 <li><strong>Cloudflare</strong> (cdnjs) supplies the code the prototypes use to read and make Excel files and PDF invoices. Your browser downloads that code, which shares your IP address with Cloudflare; your statements and records are never sent anywhere.</li>
 </ul>
 <p>These providers may store or process information outside Canada, including in the United States, where it may be accessible to courts and authorities under local laws. We do not sell or rent personal information, and we do not share it with any rideshare or delivery app or the CRA.</p>
 
 <h3>How long we keep it</h3>
 <p>We keep waitlist information until two years after FareBooks launches, or until you ask us to delete it, whichever comes first. If you agreed to messages, we keep a record of when and how you agreed for as long as we message you and for three years after, to show we had your consent.</p>
+<p>If you buy a plan, we keep your name, email and payment records for six years after the tax year they relate to, as Canadian tax law requires for business records.</p>
 
 <h3>How we protect it</h3>
 <p>Waitlist answers are kept in a Google account protected by two-step verification. Only the owner of FareBooks can see them. We collect only what we need.</p>
@@ -118,11 +122,11 @@ html{scroll-padding-top:20px}
 <h3>Independent service</h3>
 <p>FareBooks is not affiliated with, endorsed by or sponsored by Uber, Lyft, Hopp, HOVR, DoorDash, SkipTheDishes, Instacart, Amazon Flex, Fantuan, any other rideshare or delivery app, or the Canada Revenue Agency. Those names are used only to describe which drivers FareBooks is for and belong to their owners.</p>
 
-<h3>Prototype and early access</h3>
-<p>The prototype is a test version shared for feedback. It may change, break or lose data stored in your browser, so keep your own copies of statements and receipts. Early-access spots and the founding-driver price ($29 a year, locked in while you stay subscribed) are offered to the first 50 people on the driver waitlist. After that, FareBooks is $5.99 a month or $49 a year. For FareBooks Fleet, early access is free while it's being tested, and the founding price ($99 a year, locked in while you stay subscribed) is offered to the first 10 businesses on the Fleet waitlist. After that, FareBooks Fleet is $15 a month. These offers may end at any time before you sign up. Receipt scanning reads photos automatically and can make mistakes: always check the date and amount before saving. Invoices made with FareBooks Fleet are your own documents; you're responsible for what they say.</p>
+<h3>Early access and free trial</h3>
+<p>FareBooks and FareBooks Fleet are in early access. They may change, break or lose data stored in your browser, so download your records now and then and keep your own copies of statements and receipts. Each app is free to try for 14 days on your device. The founding-driver price ($29 a year, locked in while you stay subscribed) is offered to the first 50 drivers who sign up. After that, FareBooks is $5.99 a month or $49 a year. For FareBooks Fleet, the founding price ($99 a year, locked in while you stay subscribed) is offered to the first 10 businesses that sign up. After that, FareBooks Fleet is $15 a month. These offers may end at any time before you sign up. Receipt scanning reads photos automatically and can make mistakes: always check the date and amount before saving. Invoices made with FareBooks Fleet are your own documents; you're responsible for what they say.</p>
 
 <h3>Paid plans</h3>
-<p>When paid plans launch, the full price, what is included, how renewal works and how to cancel will be shown before you pay, and you will get a copy of your agreement by email. Prices are in Canadian dollars plus any applicable taxes. You can cancel at any time, and you keep access until the end of the period you paid for.</p>
+<p>The full price, what is included, how renewal works and how to cancel are shown on Stripe's checkout page before you pay, and Stripe emails you a receipt. Plans renew automatically each month or year until you cancel. Prices are in Canadian dollars. FareBooks is a small supplier and is not registered for GST/HST, so no sales tax is added; if that changes, we'll tell you before your next renewal. You can cancel at any time, and you keep access until the end of the period you paid for.</p>
 <h3>30-day money-back promise</h3>
 <p>If you're not happy with FareBooks within 30 days of your first payment, email maplenordicco@gmail.com and you'll get a full refund of that payment, no questions asked. Refunds go back to the card or account you paid with, within 10 business days of your request. After 30 days, cancelling stops your next renewal and you keep access until the end of the period you paid for.</p>
 <p>Nothing in these terms limits your rights under Ontario's Consumer Protection Act, 2002.</p>

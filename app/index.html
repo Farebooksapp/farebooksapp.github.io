@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<script>window.FB_ACCESS={"product": "drivers", "trialDays": 14, "code": "", "pricing": "https://farebooksapp.github.io/pricing.html", "links": {"founding": "", "yearly": "", "monthly": ""}, "plans": [{"key": "founding", "label": "Founding driver: $29 a year"}, {"key": "yearly", "label": "$49 a year"}, {"key": "monthly", "label": "$5.99 a month"}], "pitch": "Keep your HST, mileage and year-end summary in one place. Pick a plan to keep using FareBooks."};</script>
+<script src="/assets/access.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FareBooks: HST and records for GTA drivers</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: calm money app for drivers; short labels, numbers first.
+IDEA: a driver's dashboard: the HST "tank" shows how much is set aside vs owed, like a fuel gauge.
+PICTURE: the big owed figure and set-aside meter at the top of the dashboard.
+COLOUR and TYPE: plate blue fields, white cards, coral for money owed; Barlow Condensed numbers + Barlow.
+LAYOUT: top bar with tabs, one column of cards on phones, two on wide screens.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5fa,#0c1330);--card:light-dark(#fff,#16204a);--ink:light-dark(#0f1a3d,#eef1fb);
+--soft:light-dark(#56617f,#aab3d1);--blue:light-dark(#12317a,#7ea0ff);--bar:light-dark(#12317a,#0a1230);
+--line:light-dark(#dde2ee,#2a3668);--coral:light-dark(#d9432a,#ff7a61);--ok:light-dark(#1d6b4f,#6fd3aa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--bar);color:#fff;padding:14px max(4vw,14px) 0}
+.brand{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;max-width:1100px;margin:0 auto}
+.brand b{font:700 28px/1 "Barlow Condensed",sans-serif}.brand small{color:#c9d3f2;font-size:13px}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:1100px;margin:10px auto 0}
+nav button{flex:none;background:none;border:0;color:#c9d3f2;font:600 16px Barlow,sans-serif;padding:12px 14px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer}
+nav button[aria-selected=true]{color:#fff;border-color:#ff7a61}
+nav button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ff7a61;outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+.big{font:700 clamp(44px,8vw,64px)/1 "Barlow Condensed",sans-serif;color:var(--coral);white-space:nowrap}
+.big.ok{color:var(--ok)}
+.sub{color:var(--soft);font-size:14px}
+.meter{height:16px;border-radius:9px;background:color-mix(in srgb,var(--blue) 14%,transparent);overflow:hidden;margin:12px 0 6px}
+.meter i{display:block;height:100%;background:var(--blue);border-radius:9px;transition:width .4s}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.kv span:last-child{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kv:last-child{border:0}
+.alert{border-left:4px solid var(--coral);padding:10px 12px;background:color-mix(in srgb,var(--coral) 8%,transparent);border-radius:6px;margin:0 0 10px}
+.alert.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,transparent)}
+form.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-bottom:14px}
+label{font-size:14px;font-weight:600;display:block}
+input,select,textarea{width:100%;font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border:2px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);margin-top:4px}
+textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:14px}
+.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:9px;border:2px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer}
+.btn.ghost{background:none;color:var(--blue)}
+.btn.small{min-height:36px;padding:4px 10px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+#preview td:first-child,#preview td:nth-child(2){white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.empty{color:var(--soft);padding:14px 0}
+.del{background:none;border:0;color:var(--soft);cursor:pointer;font-size:20px;min-width:36px;min-height:36px}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px;font-size:14px;overflow-x:auto}
+.hide{display:none}
+#rcDlg{border:0;border-radius:12px;padding:12px;max-width:min(92vw,720px)}#rcDlg img{max-width:100%;max-height:75vh;display:block;margin-bottom:10px}#rcDlg::backdrop{background:rgba(0,0,0,.5)}
+.drop{display:flex;align-items:center;justify-content:center;text-align:center;min-height:90px;border:2px dashed var(--line);border-radius:12px;padding:14px;cursor:pointer;color:var(--blue);font-size:16px;margin:10px 0}
+.drop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop:focus-within{outline:3px solid #ff7a61;outline-offset:2px}
+.foot{color:var(--soft);font-size:13px;margin-top:22px}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}table{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div class="top">
+<div class="brand"><b>FareBooks</b><small>Early access. Your data stays in this browser.</small></div>
+<nav role="tablist" id="tabs">
+<button role="tab" data-t="dash" aria-selected="true">Dashboard</button>
+<button role="tab" data-t="earn">Earnings</button>
+<button role="tab" data-t="miles">Mileage</button>
+<button role="tab" data-t="exp">Expenses</button>
+<button role="tab" data-t="year">Year-end summary</button>
+</nav>
+</div>
+
+<main>
+<section id="dash" class="view">
+<div class="row" style="margin-bottom:12px"><label style="max-width:220px">Tax year<select id="yearSel"></select></label></div>
+<div id="alerts"></div>
+<div class="grid">
+<div class="card">
+<h2>Estimated HST to send the CRA this year</h2>
+<div class="big" id="dOwed"></div>
+<div class="meter" aria-hidden="true"><i id="dMeter"></i></div>
+<div class="sub" id="dSaved"></div>
+<form class="row" id="saveForm" style="margin-top:12px">
+<label style="flex:1">Amount set aside so far<input type="number" id="setAside" min="0" step="10" inputmode="decimal"></label>
+</form>
+</div>
+<div class="card">
+<h2>Next deadline</h2>
+<div class="big ok" id="dDays"></div>
+<div class="sub" id="dDeadline"></div>
+<div class="kv" style="margin-top:10px"><span>HST only, each week from now</span><span id="dWeekly"></span></div>
+<div class="kv"><span>Work share of your driving</span><span id="dPct"></span></div>
+</div>
+<div class="card">
+<h2>This year so far</h2>
+<div id="dTotals"></div>
+</div>
+<div class="card">
+<h2>HST breakdown</h2>
+<div id="dHst"></div>
+<p class="sub">Estimates at Ontario's 13% HST. Not tax advice, and nothing is filed for you.</p>
+</div>
+<div class="card">
+<h2>What you actually kept this year</h2>
+<div class="big ok" id="dKept"></div>
+<div id="dKeptRows"></div>
+<p class="sub">Your money after app fees, the work share of your costs and the HST you owe. Income tax and CPP still come out of this.</p>
+</div>
+<div class="card">
+<h2>Income tax and CPP on your driving</h2>
+<div class="big" id="tBig"></div>
+<div id="tRows"></div>
+<label style="margin-top:10px">Other income this year, before tax (a job, for example)<input type="number" id="otherInc" min="0" step="100" inputmode="decimal"></label>
+<label style="margin-top:10px">Already set aside for income tax and CPP<input type="number" id="taxSet" min="0" step="10" inputmode="decimal"></label>
+<p class="sub" id="taxNote"></p>
+</div>
+<div class="card">
+<h2>Set aside each week from now</h2>
+<div class="big ok" id="wBig"></div>
+<div id="wRows"></div>
+<p class="sub" id="wNote"></p>
+</div>
+</div>
+</section>
+
+<section id="earn" class="view hide">
+<div class="card">
+<h2>Weekly earnings</h2>
+<form class="add" id="earnForm">
+<label>Week starting<input type="date" id="eDate" required></label>
+<label>App<select id="eApp"><optgroup label="Rides"><option>Uber rides</option><option>Lyft rides</option><option>Hopp rides</option><option>HOVR rides</option><option>Other ride app rides</option></optgroup><optgroup label="Delivery"><option>Uber Eats</option><option>DoorDash</option><option>SkipTheDishes</option><option>Instacart</option><option>Amazon Flex</option><option>Fantuan</option><option>Other delivery app</option></optgroup></select></label>
+<label>Fares/earnings (before Uber's fee and HST, no tips)<input type="number" id="eGross" min="0" step="0.01" required inputmode="decimal"></label>
+<label>HST shown on statement (optional)<input type="number" id="eHst" min="0" step="0.01" inputmode="decimal"></label>
+<label>Tips<input type="number" id="eTips" min="0" step="0.01" inputmode="decimal"></label>
+<button class="btn">Add week</button>
+</form>
+<div class="scroll"><table id="earnTable"></table></div>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Add your statements</h2>
+<p class="sub">Drop in any statement file: weekly or monthly statements from Uber, Lyft, Hopp or another app (CSV or PDF), spreadsheets (Excel or CSV), or DoorDash's yearly tax report (PDF). FareBooks works out what's in it and adds it straight away; it only asks if it can't tell which number is the fare. Files are read on this device and never uploaded.</p>
+<label class="drop" id="drop">Choose files or drop them here<br>CSV · Excel · PDF<input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods,.pdf,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple></label>
+<div id="mapBox" class="hide">
+<p class="sub" id="fileInfo"></p>
+<div class="add" id="mapGrid"></div>
+<p class="sub">Use the fare before Uber's fee for earnings: that's what HST is charged on. Rows that are bank payouts or cash-outs are skipped automatically.</p>
+<div class="scroll"><table id="preview"></table></div>
+<div class="row" style="margin-top:10px"><button class="btn" id="importBtn">Add these weeks</button><button class="btn ghost" id="cancelImp" type="button">Cancel</button></div>
+</div>
+<p id="importMsg" aria-live="polite" style="font-size:15px"></p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Add DoorDash quarter totals</h2>
+<p class="sub">No weekly files? DoorDash's yearly report, a PDF in the Earnings tab of the Dasher app by January 31, shows the earnings it reported to the CRA. Drop that PDF in the box above, or type each quarter's total here.</p>
+<form class="add" id="qForm">
+<label>Year<select id="qYear"></select></label>
+<label>Quarter<select id="qQ"><option value="1">Jan–Mar</option><option value="2">Apr–Jun</option><option value="3">Jul–Sep</option><option value="4">Oct–Dec</option></select></label>
+<label>App<select id="qApp"><option>DoorDash</option><option>SkipTheDishes</option><option>Uber Eats</option></select></label>
+<label>Total earnings for the quarter<input type="number" id="qAmt" min="0" step="0.01" required inputmode="decimal"></label>
+<button class="btn">Add quarter</button>
+</form>
+</div>
+</section>
+
+<section id="miles" class="view hide">
+<div class="card" style="margin-bottom:16px">
+<h2>Track a trip</h2>
+<div class="big ok" id="trkKm">0.0 km</div>
+<p class="sub" id="trkMsg">Tap Start when you go online. Keep FareBooks open on screen while you drive: phones pause tracking when the screen locks or you switch apps.</p>
+<div class="row"><button class="btn" id="trkStart" type="button">Start trip</button><button class="btn hide" id="trkStop" type="button">Stop and save</button><button class="btn ghost hide" id="trkDiscard" type="button">Discard</button></div>
+</div>
+<div class="card">
+<h2>Mileage log</h2>
+<form class="add" id="tripForm">
+<label>Date<input type="date" id="tDate" required></label>
+<label>Kilometres<input type="number" id="tKm" min="0" step="0.1" required inputmode="decimal"></label>
+<label>Type<select id="tType"><option value="work">Work (app on)</option><option value="personal">Personal</option></select></label>
+<label>Note<input type="text" id="tNote" placeholder="Evening shift, Scarborough"></label>
+<button class="btn">Add trip</button>
+</form>
+<div class="row"><label style="flex:1">Odometer Jan 1<input type="number" id="odoStart" min="0" inputmode="numeric"></label><label style="flex:1">Odometer today<input type="number" id="odoEnd" min="0" inputmode="numeric"></label></div>
+<p class="sub">With both odometer readings, your work share is work km ÷ total km driven. Without them, it uses only the trips logged here.</p>
+<h3 style="margin:16px 0 4px;font-size:17px">Already use a mileage app?</h3>
+<p class="sub">Bring in the log you export from Driversnote, Everlance, MileIQ, QuickBooks or a spreadsheet. Business trips count as work, personal trips as personal, and miles are changed to km. Trips are added up by day; keep the original export as your detailed record for the CRA.</p>
+<label class="drop" id="mDrop">Choose a mileage export or drop it here<br>CSV · Excel<input type="file" id="mFile" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple></label>
+<p class="sub" id="mMsg" aria-live="polite"></p>
+<div class="scroll"><table id="tripTable"></table></div>
+</div>
+</section>
+
+<section id="exp" class="view hide">
+<div class="card">
+<h2>Expenses</h2>
+<form class="add" id="expForm">
+<label>Date<input type="date" id="xDate" required></label>
+<label>Category<select id="xCat"></select></label>
+<label>Amount paid (HST included)<input type="number" id="xAmt" min="0" step="0.01" required inputmode="decimal"></label>
+<label>Note<input type="text" id="xNote" placeholder="Costco gas"></label>
+<label>Receipt photo (optional)<input type="file" id="xPhoto" accept="image/*" capture="environment"></label>
+<label class="hide" id="scanWrap">Or scan a receipt to fill this in <span class="sub" style="font-weight:400">(the photo is sent to Claude to read it)</span><input type="file" id="xScan" accept="image/*" capture="environment"></label>
+<button class="btn">Add expense</button>
+</form>
+<div class="scroll"><table id="expTable"></table></div>
+<p class="sub" id="scanMsg" aria-live="polite"></p>
+<p class="sub" id="rcMsg" aria-live="polite"></p>
+<p class="sub">Car costs and your phone are counted at your work share. Insurance, licence fees and loan interest have no HST, so they help your income tax but not your HST. Add the app service fees (commission) from your tax summary so "what you kept" is right. Receipt photos stay in this browser.</p>
+</div>
+</section>
+
+<section id="year" class="view hide">
+<div class="card">
+<h2>Year-end summary for your accountant</h2>
+<pre id="summary"></pre>
+<div class="row"><button class="btn" id="copyBtn">Copy summary</button><span class="sub" id="copyMsg" aria-live="polite"></span></div>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Your HST return, line by line</h2>
+<div class="row"><label style="flex:1">How often you file<select id="filing"><option value="annual">Once a year</option><option value="quarterly">Every 3 months</option></select></label><label style="flex:1">Method<select id="method"><option value="regular">Regular</option><option value="quick">Quick Method</option></select></label></div>
+<p class="sub">Your CRA account shows how often you file. Pick the Quick Method only if you've chosen it with the CRA (form GST74).</p>
+<div id="guide"></div>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Regular or Quick Method?</h2>
+<div id="qm"></div>
+</div>
+<div class="card hide" style="margin-top:16px" id="remCard">
+<h2>Deadline reminders</h2>
+<p class="sub">Adds your HST and income tax deadlines, plus a weekly set-aside reminder, to your phone's calendar.</p>
+<div class="row"><label>Weekly reminder on<select id="remDay"><option value="MO">Monday</option><option value="TU">Tuesday</option><option value="WE">Wednesday</option><option value="TH">Thursday</option><option value="FR">Friday</option><option value="SA">Saturday</option><option value="SU">Sunday</option></select></label><button class="btn" id="icsBtn" type="button">Add to calendar (.ics)</button></div>
+<p class="sub" id="icsMsg" aria-live="polite"></p>
+</div>
+<div class="card hide" style="margin-top:16px" id="dlCard">
+<h2>Download your records</h2>
+<p class="sub">Your records are yours. Get everything as a spreadsheet for yourself or your accountant: summary, earnings, expenses and mileage.</p>
+<div class="row"><button class="btn" id="dlXlsx" type="button">Excel workbook (.xlsx)</button><button class="btn ghost" id="dlCsv" type="button">CSV file</button></div>
+<p class="sub" id="dlMsg" aria-live="polite"></p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Try it or start over</h2>
+<div class="row"><button class="btn ghost" id="sampleBtn">Load sample driver</button><button class="btn ghost" id="clearBtn">Clear all data</button></div>
+<p class="sub" id="clearMsg" aria-live="polite"></p>
+</div>
+</section>
+<p class="foot">FareBooks organises your records and estimates HST. It does not file returns or give tax advice; confirm with the CRA or an accountant. Not affiliated with any rideshare or delivery app or the CRA. Everything you enter is saved only in this browser and never sent to FareBooks. It isn't backed up anywhere else, so download your records from the Year-end tab now and then. <a href="https://farebooksapp.github.io/privacy.html#privacy" target="_blank" rel="noopener" style="color:inherit">Privacy policy</a> · <a href="https://farebooksapp.github.io/privacy.html#terms" target="_blank" rel="noopener" style="color:inherit">Terms of use</a></p>
+</main>
+<dialog id="rcDlg" aria-label="Receipt photo"><img id="rcImg" alt="Receipt photo"><button class="btn" id="rcClose" type="button">Close</button></dialog>
+
+<script>
+// FareBooks shared tax helpers (Ontario, 2026 rates). Sources: CRA 2026 brackets; Finance Canada BPA;
+// ESDC CPP 2026 figures; Ontario 2026 brackets, surtax, low-income reduction, health premium.
+window.FBTax=(()=>{
+const R2=v=>Math.round((v+Number.EPSILON)*100)/100;
+const T={year:2026,
+  fed:[[58523,.14],[117045,.205],[181440,.26],[258482,.29],[Infinity,.33]],
+  fedBpaMax:16452,fedBpaMin:14829,fedBpaFrom:181440,fedBpaTo:258482,
+  on:[[53891,.0505],[107785,.0915],[150000,.1116],[220000,.1216],[Infinity,.1316]],
+  onBpa:12989,onSur1:[5818,.20],onSur2:[7446,.36],onReduction:300,
+  ybe:3500,ympe:74600,yampe:85000,cppSe:.119,cppSeBase:.099,cppEmp:.0595,cpp2Se:.08,cpp2Emp:.04};
+const brackets=(inc,b)=>{let t=0,lo=0;for(const [hi,r] of b){if(inc<=lo)break;t+=(Math.min(inc,hi)-lo)*r;lo=hi;}return t;};
+const ohp=ti=>ti<=20000?0:ti<=36000?Math.min(300,.06*(ti-20000)):ti<=48000?Math.min(450,300+.06*(ti-36000)):ti<=72000?Math.min(600,450+.25*(ti-48000)):ti<=200000?Math.min(750,600+.25*(ti-72000)):Math.min(900,750+.25*(ti-200000));
+// Income tax + CPP for an Ontario resident with employment income E (CPP already taken off by the employer)
+// and self-employment net income S. Returns the full breakdown.
+function personal(E,S){
+  E=Math.max(0,+E||0);S=Math.max(0,+S||0);
+  const pEmp=Math.max(0,Math.min(E,T.ympe)-T.ybe),pTot=Math.max(0,Math.min(E+S,T.ympe)-T.ybe),pSe=pTot-pEmp;
+  const qEmp=Math.max(0,Math.min(E,T.yampe)-T.ympe),qTot=Math.max(0,Math.min(E+S,T.yampe)-T.ympe),qSe=qTot-qEmp;
+  const cppSe=pSe*T.cppSe,cpp2Se=qSe*T.cpp2Se;
+  // deductions: employment enhanced (1%) + CPP2 employee half; self-employed: employer half + employee enhanced (1%) + all CPP2
+  const dedEmp=pEmp*.01+qEmp*T.cpp2Emp,dedSe=pSe*(T.cppSe/2+.01)+cpp2Se;
+  const taxable=Math.max(0,E+S-dedEmp-dedSe);
+  const baseCredit=pEmp*(T.cppEmp-.01)+pSe*(T.cppSeBase/2); // base employee portions (4.95%)
+  const bpa=taxable<=T.fedBpaFrom?T.fedBpaMax:taxable>=T.fedBpaTo?T.fedBpaMin:T.fedBpaMax-(T.fedBpaMax-T.fedBpaMin)*(taxable-T.fedBpaFrom)/(T.fedBpaTo-T.fedBpaFrom);
+  const fed=Math.max(0,brackets(taxable,T.fed)-.14*(bpa+baseCredit));
+  const on0=Math.max(0,brackets(taxable,T.on)-.0505*(T.onBpa+baseCredit));
+  const sur=T.onSur1[1]*Math.max(0,on0-T.onSur1[0])+T.onSur2[1]*Math.max(0,on0-T.onSur2[0]);
+  const on1=on0+sur,red=Math.min(on1,Math.max(0,2*T.onReduction-on1)),on2=on1-red,prem=ohp(taxable);
+  return{taxable,cppSe,cpp2Se,cpp:cppSe+cpp2Se,fed,on:on2+prem,onTax:on2,ohp:prem,total:cppSe+cpp2Se+fed+on2+prem};
+}
+// What the business adds: tax and CPP with the business minus tax without it.
+function setAside(S,E){
+  const a=personal(E,S),b=personal(E,0);
+  const cpp=R2(a.cpp),tax=R2((a.fed+a.on)-(b.fed+b.on));
+  return{cpp,tax,total:R2(cpp+tax),detail:a};
+}
+// GST/HST return lines. Regular: 101 sales before HST, 105 HST charged, 108 ITCs, 109 net.
+// Quick Method (Ontario services 8.8%): 101 = eligible sales incl. HST; 105 = 8.8% x 101 - 1% credit on the
+// first $30,000 in the fiscal year (+ HST on capital property sold, as an adjustment); 108 = ITCs on capital property.
+function quick(inclSales,creditUsedBefore,capSaleHst,capItc){
+  const room=Math.max(0,30000-creditUsedBefore),credit=R2(Math.min(inclSales,room)*.01);
+  const l105=R2(R2(inclSales*.088)-credit+(capSaleHst||0)),l108=R2(capItc||0);
+  return{l101:R2(inclSales),l105,l108,l109:R2(l105-l108),credit,used:Math.min(inclSales,room)};
+}
+// .ics calendar file
+function ics(events){
+  const pad=n=>String(n).padStart(2,'0'),now=new Date(),stamp=`${now.getUTCFullYear()}${pad(now.getUTCMonth()+1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
+  const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  const fold=l=>{const out=[];let s=l;while(s.length>74){out.push(s.slice(0,74));s=' '+s.slice(74);}out.push(s);return out.join('\r\n');};
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//FareBooks//Reminders//EN','CALSCALE:GREGORIAN'];
+  events.forEach((e,i)=>{
+    L.push('BEGIN:VEVENT',`UID:fb-${stamp}-${i}@farebooks`,`DTSTAMP:${stamp}`);
+    if(e.time)L.push(`DTSTART:${e.date.replace(/-/g,'')}T${e.time.replace(':','')}00`,`DURATION:PT15M`);
+    else{const d=new Date(e.date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);L.push(`DTSTART;VALUE=DATE:${e.date.replace(/-/g,'')}`,`DTEND;VALUE=DATE:${d.toISOString().slice(0,10).replace(/-/g,'')}`);}
+    if(e.rrule)L.push('RRULE:'+e.rrule);
+    L.push(fold('SUMMARY:'+esc(e.title)));if(e.note)L.push(fold('DESCRIPTION:'+esc(e.note)));
+    L.push('BEGIN:VALARM','ACTION:DISPLAY',fold('DESCRIPTION:'+esc(e.title)),`TRIGGER:${e.time?'-PT0M':'-P7D'}`,'END:VALARM','END:VEVENT');});
+  L.push('END:VCALENDAR');return L.join('\r\n')+'\r\n';
+}
+// Receipt reading with Claude (needs the page's "sample" capability). Returns {date, amount, merchant} or throws.
+async function readReceipt(file){
+  const sample=window.claude&&window.claude.use?await window.claude.use('sample'):null;
+  if(!sample)throw Object.assign(new Error('unavailable'),{code:'unavailable'});
+  const lim=sample.limits?await sample.limits():{images:true};if(!lim.images)throw Object.assign(new Error('unavailable'),{code:'unavailable'});
+  const blob=await shrink(file);
+  const prompt='You read Canadian store receipts. Look at the receipt image and reply with JSON only, no other text: {"date":"YYYY-MM-DD or null","total":number or null,"hst":number or null,"merchant":"short store name or null"}. total = the final amount paid including tax. hst = the HST/GST amount shown, if any. Use null when you cannot read a value clearly. Do not guess.';
+  const v=await sample.json(prompt,{images:[blob],modelTier:'default'});
+  const out={date:null,amount:null,hst:null,merchant:null};
+  if(v&&typeof v==='object'){
+    if(typeof v.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(v.date)&&!isNaN(new Date(v.date+'T12:00:00')))out.date=v.date;
+    const n=x=>typeof x==='number'&&isFinite(x)&&x>=0&&x<100000?R2(x):typeof x==='string'&&/^\$?\d+(\.\d+)?$/.test(x.trim())?R2(parseFloat(x.replace('$',''))):null;
+    out.amount=n(v.total);out.hst=n(v.hst);
+    if(typeof v.merchant==='string')out.merchant=v.merchant.slice(0,60);
+  }
+  return out;
+}
+async function shrink(file){
+  try{const bmp=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(ok=>c.toBlob(b=>ok(b||file),'image/jpeg',.85));}catch(e){return file;}
+}
+return{T,personal,setAside,quick,ics,readReceipt,ohp,brackets,R2};
+})();
+</script>
+<script>
+{
+const RATE=.13,LIMIT=30000,KEY='farebooks-proto';
+const CATS=[['Gas','car',1,'fuel'],['Repairs and maintenance','car',1,'maint'],['Car washes','car',1,'maint'],['Tires','car',1,'maint'],['Insurance','car',0,'ins'],['Licence and registration','car',0,'lic'],['Car loan interest','car',0,'int'],['Car lease payments','car',1,'lease'],['App service fees','biz',1,''],['Phone and data','phone',1,''],['Delivery bags and supplies','biz',1,''],['Parking while working','biz',1,'']];
+const CHART=[['fuel','Fuel and oil'],['maint','Maintenance and repairs'],['ins','Insurance'],['lic','Licence and registration'],['int','Interest on car loan'],['lease','Leasing']];
+const RIDE=a=>/rides/.test(a);
+const r2=v=>Math.round((v+Number.EPSILON)*100)/100;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(n||0).toLocaleString('en-CA',{style:'currency',currency:'CAD',minimumFractionDigits:0,maximumFractionDigits:0});
+const fmt2=n=>(n||0).toLocaleString('en-CA',{style:'currency',currency:'CAD'});
+const blank=()=>({earn:[],trips:[],exp:[],odoStart:'',odoEnd:'',setAside:0});
+let S=blank();
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(blank(),JSON.parse(raw));}catch(e){}
+try{(S.exp||[]).forEach(x=>{if(x.cat==='Uber or Lyft service fees')x.cat='App service fees';});}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const today=new Date();let YEAR=+S.year||today.getFullYear();
+const inYear=d=>String(d).startsWith(String(YEAR));
+const TAXYEAR=2026;
+
+$('xCat').innerHTML=CATS.map(c=>`<option>${esc(c[0])}</option>`).join('');
+for(const id of ['eDate','tDate','xDate'])$(id).valueAsDate=today;
+
+function calc(){
+  const E=S.earn.filter(e=>inYear(e.date)),X=S.exp.filter(e=>inYear(e.date)),T=S.trips.filter(e=>inYear(e.date));
+  const rides=E.filter(e=>RIDE(e.app)).reduce((a,e)=>a+e.gross,0);
+  const deliv=E.filter(e=>!RIDE(e.app)).reduce((a,e)=>a+e.gross,0);
+  const tips=E.reduce((a,e)=>a+(e.tips||0),0);
+  const total=rides+deliv;
+  const hstRides=r2(E.filter(e=>RIDE(e.app)).reduce((a,e)=>a+r2(e.hst!=null&&e.hst!==''?+e.hst:e.gross*RATE),0));
+  // delivery counts for HST only from the week the running total passes $30,000
+  // CRA small supplier tests, over every year entered: (1) over $30,000 in one calendar quarter: HST from the
+  // supply that went over; (2) over $30,000 in four (or fewer) consecutive quarters: status ends at the end of the
+  // month after that quarter, HST from the next day. Rides count toward the $30,000 too.
+  const sup=smallSupplier(S.earn);const taxAmt=sup.taxAmt;
+  let taxDeliv=0,hstDelivSum=0;
+  for(const e of E){const a=taxAmt.get(e.id);if(a){taxDeliv+=a;hstDelivSum+=r2(a*RATE);}}
+  const crossed=sup.start?sup.start.date:null;
+  const hstDeliv=r2(hstDelivSum);
+  const workKm=T.filter(t=>t.type==='work').reduce((a,t)=>a+t.km,0);
+  const logKm=T.reduce((a,t)=>a+t.km,0);
+  const odo=(+S.odoEnd||0)-(+S.odoStart||0);
+  const totKm=odo>0?Math.max(odo,workKm):logKm;
+  const pct=totKm>0?Math.min(1,workKm/totKm):0;
+  const share=total>0?(rides+taxDeliv)/total:0;
+  let itc=0,bizExp=0;const byCat={},chartA={},other={};
+  for(const x of X){const c=CATS.find(k=>k[0]===x.cat)||CATS[0];byCat[x.cat]=(byCat[x.cat]||0)+x.amt;
+    const use=c[1]==='biz'?1:pct;bizExp+=x.amt*use;
+    if(c[3])chartA[c[3]]=(chartA[c[3]]||0)+x.amt;else other[x.cat]=(other[x.cat]||0)+x.amt*use;
+    if(!c[2])continue;itc+=x.amt*13/113*use*share;}
+  itc=r2(itc);bizExp=r2(bizExp);
+  const collected=r2(hstRides+hstDeliv),owed=Math.max(0,r2(collected-itc));
+  const expTotal=r2(X.reduce((a,x)=>a+x.amt,0));
+  const kept=r2(r2(total)+r2(tips)-bizExp+itc);
+  const fees=X.filter(x=>x.cat==='App service fees').length>0;
+  return{taxAmt,sup,over:!!sup.start,later:!!crossed&&crossed>`${YEAR}-12-31`,crossedLong:crossed?new Date(crossed+'T12:00:00').toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'}):'',bizExp,kept,chartA,other,fees,crossed,taxDeliv,rides,deliv,tips,total,hstRides,hstDeliv,collected,itc,owed,workKm,totKm,pct,byCat,expTotal,weeks:new Set(E.map(e=>e.date)).size};
+}
+const qOf=s=>{const y=+String(s).slice(0,4),m=+String(s).slice(5,7);return y*4+Math.floor((m-1)/3);};
+const qName=k=>`${['Jan–Mar','Apr–Jun','Jul–Sep','Oct–Dec'][k%4]} ${Math.floor(k/4)}`;
+function smallSupplier(all){
+  const list=[...all].filter(e=>/^\d{4}-\d\d/.test(e.date)).sort((x,y)=>x.date.localeCompare(y.date));
+  const taxAmt=new Map(),qTot={};let start=null;
+  if(!list.length)return{start,taxAmt,qTot};
+  const q0=qOf(list[0].date),q1=qOf(list[list.length-1].date);
+  let one=null,four=null;
+  for(let q=q0;q<=q1&&!one;q++){
+    let run=0;
+    for(let i=0;i<list.length;i++){const e=list[i];if(qOf(e.date)!==q)continue;run+=e.gross;
+      if(run>LIMIT){one={type:'quarter',date:e.date,idx:i,part:Math.min(e.gross,run-LIMIT),q};break;}}
+    qTot[q]=list.filter(e=>qOf(e.date)===q).reduce((a,e)=>a+e.gross,0);
+    if(!four){let w=0;for(let k=q-3;k<=q;k++)w+=qTot[k]||0;
+      if(w>LIMIT){const y=Math.floor(q/4),endM=(q%4)*3+3;const d=new Date(Date.UTC(y,endM+1,1));four={type:'four',date:d.toISOString().slice(0,10),q};}}
+    if(four&&!one){/* keep scanning: a single-quarter crossing before the four-quarter start date comes first */
+      if(qOf(four.date)<q)break;}
+  }
+  if(one&&(!four||one.date<four.date))start=one;else start=four;
+  if(start){
+    for(let i=0;i<list.length;i++){const e=list[i];if(RIDE(e.app))continue;
+      if(start.type==='quarter'){if(i===start.idx)taxAmt.set(e.id,start.part);else if(i>start.idx)taxAmt.set(e.id,e.gross);}
+      else if(e.date>=start.date)taxAmt.set(e.id,e.gross);}
+  }
+  // this quarter so far and the last four quarters, for the reminder
+  return{start,taxAmt,qTot};
+}
+function deadline(){
+  const d=new Date(YEAR+1,3,30);return{d,days:Math.ceil((d-today)/864e5)};
+}
+// ---------- HST return guide, Quick Method, income tax + CPP, reminders, receipt scanning, trip tracking ----------
+const QNAME=['Jan–Mar','Apr–Jun','Jul–Sep','Oct–Dec'];
+const lastDay=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+const longD=s=>new Date(s+'T12:00:00').toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'});
+// one entry per GST/HST reporting period of the tax year
+function periods(c){
+  const Y=YEAR,qs=S.filing==='quarterly'?[[1,3],[4,6],[7,9],[10,12]]:[[1,12]];
+  let used=0;
+  return qs.map(([m1,m2],k)=>{
+    const inP=d=>{const s=String(d);if(!s.startsWith(String(Y)))return false;const m=+s.slice(5,7);return m>=m1&&m<=m2;};
+    let rides=0,hr=0,td=0,hd=0,tot=0,itc=0;
+    for(const e of S.earn.filter(e=>inP(e.date))){tot+=e.gross;
+      if(RIDE(e.app)){rides+=e.gross;hr+=r2(e.hst!=null&&e.hst!==''?+e.hst:e.gross*RATE);}
+      else{const a=c.taxAmt.get(e.id);if(a){td+=a;hd+=r2(a*RATE);}}}
+    const share=tot>0?(rides+td)/tot:0;
+    for(const x of S.exp.filter(x=>inP(x.date))){const ct=CATS.find(q=>q[0]===x.cat)||CATS[0];if(!ct[2])continue;itc+=x.amt*13/113*(ct[1]==='biz'?1:c.pct)*share;}
+    const l101=r2(rides+td),l105=r2(r2(hr)+r2(hd)),l108=r2(itc),l109=r2(l105-l108);
+    const q=FBTax.quick(r2(l101+l105),used,0,0);used+=q.used;
+    const due=qs.length===1?{file:`${Y+1}-06-15`,pay:`${Y+1}-04-30`}:(()=>{const m=m2+1,yy=m>12?Y+1:Y,mm=m>12?1:m,d=`${yy}-${String(mm).padStart(2,'0')}-${lastDay(yy,mm)}`;return{file:d,pay:d};})();
+    return{name:qs.length===1?`January to December ${Y}`:`${QNAME[k]} ${Y}`,l101,l105,l108,l109,quick:q,due};
+  });
+}
+function extra(c){
+  const P=periods(c);
+  const regNet=r2(P.reduce((a,p)=>a+p.l109,0)),quickNet=r2(P.reduce((a,p)=>a+p.quick.l109,0));
+  const method=S.method==='quick'?'quick':'regular';
+  const hstNet=method==='quick'?quickNet:regNet,hstDue=Math.max(0,hstNet);
+  // net business income for income tax: regular = fares + tips - costs after HST back; Quick Method keeps the
+  // difference between HST charged and HST sent as income, and costs stay HST-included
+  const ni=method==='quick'?r2(c.total+c.tips-c.bizExp+(c.collected-quickNet)):c.kept;
+  const other=+S.otherInc||0,tx=FBTax.setAside(Math.max(0,ni),other);
+  const dl=deadline(),weeksLeft=Math.max(1,Math.ceil(dl.days/7));
+  const hstLeft=Math.max(0,hstDue-(+S.setAside||0)),taxLeft=Math.max(0,tx.total-(+S.taxSet||0));
+  const weekly=r2((hstLeft+taxLeft)/weeksLeft);
+  // pace for the full year (current year only, after the first four weeks)
+  let pace=null;const doy=Math.floor((today-new Date(YEAR,0,1))/864e5)+1;
+  if(YEAR===today.getFullYear()&&doy>=28&&ni>0){const full=r2(ni*(YEAR%4===0?366:365)/doy);pace={ni:full,tax:FBTax.setAside(full,other)};}
+  const summaryLines=[``,`GST/HST RETURN LINES (${method==='quick'?'Quick Method':'regular method'}, ${S.filing==='quarterly'?'quarterly':'yearly'} filer)`];
+  for(const p of P){const v=method==='quick'?p.quick:p;summaryLines.push(`  ${p.name}: line 101 ${fmt2(v.l101)} · line 105 ${fmt2(v.l105)} · line 108 ${fmt2(v.l108)} · line 109 ${fmt2(v.l109)}`);}
+  summaryLines.push(``,`INCOME TAX AND CPP ON THE DRIVING (estimate, ${TAXYEAR} Ontario rates)`,`  Net business income:       ${fmt2(Math.max(0,ni))}`,`  CPP (self-employed):       ${fmt2(tx.cpp)}`,`  Income tax (fed. + Ont.):  ${fmt2(tx.tax)}`,`  Total to set aside:        ${fmt2(tx.total)}`,`  Assumes no other deductions or credits${other?` and ${fmt2(other)} of other income`:''}; capital cost allowance not included.`);
+  return{P,regNet,quickNet,method,hstNet,hstDue,ni,tx,weekly,hstLeft,taxLeft,weeksLeft,dl,pace,summaryLines};
+}
+function renderExtra(c,X){
+  const kv=r=>r.map(x=>`<div class="kv"><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('');
+  // year selector
+  const ys=[...new Set([today.getFullYear()-1,today.getFullYear(),today.getFullYear()+1,YEAR])].sort();
+  $('yearSel').innerHTML=ys.map(y=>`<option${y===YEAR?' selected':''}>${y}</option>`).join('');
+  $('filing').value=S.filing==='quarterly'?'quarterly':'annual';$('method').value=X.method;
+  if(document.activeElement!==$('otherInc'))$('otherInc').value=S.otherInc||'';
+  if(document.activeElement!==$('taxSet'))$('taxSet').value=S.taxSet||'';
+  // income tax + CPP
+  $('tBig').textContent=fmt(X.tx.total);
+  $('tRows').innerHTML=kv([['Net income from driving',fmt2(Math.max(0,X.ni))],['CPP (you pay both halves)',fmt2(X.tx.cpp)],['Income tax (federal and Ontario)',fmt2(X.tx.tax)],['Still to set aside',fmt2(X.taxLeft)]].concat(X.pace?[['If you keep this pace all year',fmt(X.pace.tax.total)]]:[]));
+  $('taxNote').textContent=`Estimate with ${TAXYEAR} Ontario rates${YEAR!==TAXYEAR?` (${YEAR} rates aren't loaded yet)`:''}. Assumes no other deductions or credits, like RRSP or tuition; depreciation on your car would lower it. Self-employed income tax is due April 30, ${YEAR+1}.`;
+  // weekly
+  $('wBig').textContent=X.dl.days>=0?fmt(X.weekly):'—';
+  $('wRows').innerHTML=kv([['HST still to set aside',fmt2(X.hstLeft)],['Income tax and CPP still to set aside',fmt2(X.taxLeft)],['Weeks until April 30',X.dl.days>=0?String(X.weeksLeft):'0']]);
+  $('wNote').textContent=X.dl.days>=0?`Put this aside each week until April 30, ${YEAR+1} to cover HST, income tax and CPP.`:`The April 30, ${YEAR+1} payment date has passed.`;
+  // HST guide
+  const qm=X.method==='quick';
+  $('guide').innerHTML=X.P.map(p=>{const v=qm?p.quick:p;return`<h3 style="margin:14px 0 4px;font-size:17px">${esc(p.name)}</h3>${kv([[qm?'Line 101: sales including HST':'Line 101: sales before HST',fmt2(v.l101)],[qm?'Line 105: 8.8% of line 101, less the 1% credit':'Line 105: HST you charged',fmt2(v.l105)],[qm?'Line 108: HST on capital purchases (none here)':'Line 108: HST you paid on costs (ITCs)',fmt2(v.l108)],[v.l109<0?'Line 109: refund':'Line 109: net tax to pay',fmt2(Math.abs(v.l109))]])}<p class="sub">${p.due.file===p.due.pay?`File and pay by ${esc(longD(p.due.file))}.`:`Pay by ${esc(longD(p.due.pay))}; file by ${esc(longD(p.due.file))}.`}</p>`;}).join('')
+    +`<p class="sub">Online, lines 105, 108 and 109 add up for you: type in 101, 103 (HST charged) and 106 (ITCs). Tips aren't sales, so they aren't on line 101.${S.filing!=='quarterly'&&X.hstNet>=3000?` Net HST of $3,000 or more: next year you may have to pay quarterly instalments (April 30, July 31, October 31 and January 31).`:''}</p>`;
+  const diff=r2(X.regNet-X.quickNet);
+  $('qm').innerHTML=kv([['Regular method: net HST',fmt2(X.regNet)],['Quick Method: net HST',fmt2(X.quickNet)],[diff>=0?'Quick Method saves':'Regular method saves',fmt2(Math.abs(diff))]])+`<p class="sub">With the Quick Method you send 8.8% of your sales including HST (minus a 1% credit on the first $30,000 each year) and don't claim HST back on costs. You must choose it with the CRA before the period starts and keep it for at least a year. The money you keep is taxable income, which this app includes in the income tax estimate.</p>`;
+  if(typeof DL!=='undefined')$('remCard').classList.toggle('hide',!DL);
+}
+$('yearSel').addEventListener('change',()=>{S.year=+$('yearSel').value;YEAR=S.year;save();render();});
+$('filing').addEventListener('change',()=>{S.filing=$('filing').value;save();render();});
+$('method').addEventListener('change',()=>{S.method=$('method').value;save();render();});
+$('otherInc').addEventListener('change',()=>{S.otherInc=Math.max(0,+$('otherInc').value||0);save();render();});
+$('taxSet').addEventListener('change',()=>{S.taxSet=Math.max(0,+$('taxSet').value||0);save();render();});
+// calendar reminders
+function calEvents(){
+  const c=calc(),X=extra(c),Y=YEAR,ev=[];
+  if(S.filing==='quarterly')X.P.forEach(p=>ev.push({date:p.due.file,title:`File and pay HST for ${p.name}`,note:'Your quarterly GST/HST return and payment are due today. FareBooks shows the line amounts.'}));
+  else{ev.push({date:`${Y+1}-04-30`,title:`Pay ${Y} HST, income tax and CPP`,note:'Payment deadline for yearly HST filers and self-employed income tax.'});ev.push({date:`${Y+1}-06-15`,title:`File ${Y} HST return and income tax return`,note:'Filing deadline for yearly HST filers and self-employed people.'});}
+  if(S.filing==='quarterly')ev.push({date:`${Y+1}-04-30`,title:`Pay ${Y} income tax and CPP`,note:'Self-employed income tax balance is due April 30; the return is due June 15.'},{date:`${Y+1}-06-15`,title:`File ${Y} income tax return`,note:'Self-employed filing deadline.'});
+  const day=$('remDay').value||'MO',map={SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6};const d=new Date(today);d.setDate(d.getDate()+((map[day]-d.getDay()+7)%7||7));
+  const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  ev.push({date:ds,time:'09:00',rrule:`FREQ=WEEKLY;BYDAY=${day};UNTIL=${Y+1}0430T235959`,title:`Set aside ${fmt(X.weekly)} for HST and income tax`,note:'FareBooks weekly set-aside reminder. Open FareBooks for the latest amount.'});
+  return ev;
+}
+$('icsBtn').addEventListener('click',async()=>{if(!DL)return;
+  try{await DL.save({filename:`FareBooks-${YEAR}-deadlines.ics`,data:FBTax.ics(calEvents())});$('icsMsg').textContent='Saved. Open the file to add the reminders to your calendar.';}
+  catch(err){$('icsMsg').textContent=dlErr(err);}});
+// receipt scanning (asks Claude to read the photo; the driver checks before saving)
+let scanFile=null;
+(async()=>{try{const s=window.claude&&window.claude.use?await window.claude.use('sample'):null;const ok=s&&(!s.limits||(await s.limits()).images);$('scanWrap').classList.toggle('hide',!ok);}catch(e){}})();
+$('xScan').addEventListener('change',async()=>{const f=$('xScan').files[0];if(!f)return;scanFile=f;$('scanMsg').textContent='Reading the receipt…';
+  try{const r=await FBTax.readReceipt(f);
+    if(r.date)$('xDate').value=r.date;if(r.amount!=null)$('xAmt').value=r.amount.toFixed(2);if(r.merchant&&!$('xNote').value)$('xNote').value=r.merchant;
+    $('scanMsg').textContent=r.amount!=null||r.date?`Filled in${r.date?' the date':''}${r.date&&r.amount!=null?' and':''}${r.amount!=null?' the total':''}. Check them, pick a category, then tap Add expense. The photo is saved with it.`:'Couldn\'t read this receipt clearly. Type the amount in; the photo is still saved with the expense.';}
+  catch(err){$('scanMsg').textContent=err&&err.code==='rate_limited'?'Too many scans just now. Try again in a minute.':'Scanning isn\'t available right now. Type the amount in; the photo is still saved with the expense.';}});
+// trip tracking with the phone's GPS (only while FareBooks is open on screen)
+let trkWatch=null,trkLock=null;
+const hav=(a,b)=>{const R=6371008.8,rad=x=>x*Math.PI/180,dLa=rad(b.lat-a.lat),dLo=rad(b.lon-a.lon);const h=Math.sin(dLa/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)));};
+// add one GPS fix to a trip; returns metres added. Skips poor fixes, jitter and impossible jumps.
+function trkStep(trip,fix){
+  if(!(fix.acc<=50))return 0;
+  if(!trip.last){trip.last=fix;return 0;}
+  const d=hav(trip.last,fix),dt=(fix.t-trip.last.t)/1000;
+  if(dt<=0)return 0;
+  if(d<Math.max(10,(fix.acc+trip.last.acc)/2))return 0;
+  if(d/dt>70){trip.last=fix;return 0;}
+  trip.m+=d;trip.last=fix;return d;
+}
+function trkShow(){const tr=S.trip;$('trkKm').textContent=((tr?tr.m:0)/1000).toFixed(1)+' km';
+  $('trkStart').classList.toggle('hide',!!tr);$('trkStop').classList.toggle('hide',!tr);$('trkDiscard').classList.toggle('hide',!tr);}
+function trkWatchStart(){
+  if(!('geolocation' in navigator)){$('trkMsg').textContent='Location isn\'t available on this device. Log kilometres from your odometer instead.';return false;}
+  trkWatch=navigator.geolocation.watchPosition(pos=>{if(!S.trip)return;const fix={lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy,t:pos.timestamp||Date.now()};
+    if(trkStep(S.trip,fix)>0||!S.trip.saved||Date.now()-S.trip.saved>15000){S.trip.saved=Date.now();save();}trkShow();},
+    err=>{$('trkMsg').textContent=err.code===1?'Location permission was turned off, so the trip can\'t be tracked here. Log kilometres from your odometer instead.':'Can\'t get your location right now. Tracking will continue when it comes back.';},
+    {enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{trkLock=l;}).catch(()=>{});}catch(e){}
+  return true;}
+function trkEnd(){if(trkWatch!=null)navigator.geolocation.clearWatch(trkWatch);trkWatch=null;try{trkLock&&trkLock.release();}catch(e){}trkLock=null;}
+$('trkStart').addEventListener('click',()=>{S.trip={start:Date.now(),m:0,last:null};save();if(!trkWatchStart()){S.trip=null;save();}trkShow();});
+$('trkStop').addEventListener('click',()=>{const tr=S.trip;trkEnd();if(!tr)return;
+  const km=Math.round(tr.m/100)/10,st=new Date(tr.start),en=new Date(),hm=d=>d.toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'});
+  $('tDate').value=`${st.getFullYear()}-${String(st.getMonth()+1).padStart(2,'0')}-${String(st.getDate()).padStart(2,'0')}`;$('tKm').value=km;$('tType').value='work';$('tNote').value=`Tracked ${hm(st)} to ${hm(en)}`;
+  S.trip=null;save();trkShow();$('trkMsg').textContent=`${km} km tracked. Check the trip below, then tap Add trip.`;$('tKm').focus();});
+$('trkDiscard').addEventListener('click',()=>{trkEnd();S.trip=null;save();trkShow();$('trkMsg').textContent='Trip discarded.';});
+if(S.trip){$('trkMsg').textContent='A tracked trip was still running when FareBooks closed. It continues from where it stopped; distance while closed isn\'t counted.';S.trip.last=null;trkWatchStart();}
+trkShow();
+
+function render(){
+  const c=calc(),dl=deadline();
+  const X=extra(c);
+  $('dOwed').textContent=fmt(X.hstDue);
+  const sa=+S.setAside||0;$('setAside').value=S.setAside||'';
+  const p=X.hstDue>0?Math.min(100,sa/X.hstDue*100):100;
+  $('dMeter').style.width=p+'%';
+  $('dSaved').textContent=X.hstDue>0?`${fmt(sa)} set aside: ${Math.round(p)}% covered, ${fmt(Math.max(0,X.hstDue-sa))} to go.`:'Nothing owing yet. Add your weekly earnings to see an estimate.';
+  $('dDays').textContent=dl.days>=0?dl.days+' days':'Passed';
+  $('dDeadline').textContent=`until April 30, ${YEAR+1}: the payment deadline for ${YEAR} HST if you file yearly. The return itself is due June 15, ${YEAR+1}. Check your CRA account for your filing period.`;
+  const weeksLeft=Math.max(1,Math.ceil(dl.days/7));
+  $('dWeekly').textContent=fmt(Math.max(0,X.hstDue-sa)/weeksLeft);
+  $('dPct').textContent=c.totKm?Math.round(c.pct*100)+'%':'Log trips';
+  const kv=r=>r.map(x=>`<div class="kv"><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('');
+  $('dTotals').innerHTML=kv([['Ride fares',fmt(c.rides)],['Delivery earnings',fmt(c.deliv)],['Tips (no HST on these)',fmt(c.tips)],['Expenses logged',fmt(c.expTotal)],['Work kilometres',Math.round(c.workKm).toLocaleString('en-CA')+' km'],['Weeks entered',c.weeks]]);
+  $('dHst').innerHTML=kv([['HST on ride fares',fmt2(c.hstRides)],['HST on delivery',c.later?'None in '+YEAR+' (starts '+c.crossedLong+')':c.over?fmt2(c.hstDeliv)+' (from '+c.crossed+')':'Not yet (under the $30,000 tests)'],['HST you can claim back on costs','− '+fmt2(c.itc)],['Estimated to send',fmt2(c.owed)]].concat(S.method==='quick'?[['With the Quick Method instead',fmt2(X.quickNet)]]:[]));
+  $('dKept').textContent=fmt(c.kept);
+  $('dKeptRows').innerHTML=kv([['Fares and delivery earnings',fmt2(c.total)],['Tips',fmt2(c.tips)],['Work share of your costs','− '+fmt2(c.bizExp)],['HST claimed back on costs','+ '+fmt2(c.itc)]]);
+  const al=[];
+  if(c.rides>0)al.push(['You drive rideshare, so you need a GST/HST number from your first fare. Make sure every ride app you drive for has it.','']);
+  const qNow=qOf(ymd(today)),qt=c.sup.qTot;let last4=0;for(let k=qNow-3;k<=qNow;k++)last4+=qt[k]||0;
+  if(!c.over&&c.deliv>0){const room=Math.min(LIMIT-(qt[qNow]||0),LIMIT-last4);al.push([`Delivery: HST starts if your rides and delivery together pass $30,000 in one quarter or over four quarters in a row. This quarter so far: ${fmt(qt[qNow]||0)}. Last four quarters: ${fmt(last4)}. About ${fmt(Math.max(0,room))} to go.`,room<5000?'':'ok']);}
+  if(c.over&&c.deliv>0)al.push([c.sup.start.type==='quarter'?`You passed $30,000 within one quarter (${qName(c.sup.start.q)}) on the week of ${c.crossed}, so HST applies to your delivery from the trip that went over. Register within 29 days if you haven\'t.`:`Your rides and delivery passed $30,000 over four quarters in a row (to ${qName(c.sup.start.q)}), so HST applies to your delivery from ${c.crossedLong}. Register within 29 days if you haven\'t.`,'']);
+  if(c.rides>0&&!c.fees)al.push(['Add your ride apps\' service fees (on your tax summary) under Expenses. Your fares are counted before the fee, so "what you kept" looks too high without them.','ok']);
+  if(!c.totKm)al.push(['No mileage logged yet. Without a log, the CRA can deny your car expenses.','']);
+  $('alerts').innerHTML=al.map(a=>`<p class="alert ${a[1]}">${esc(a[0])}</p>`).join('');
+  // tables
+  const sorted=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date));
+  $('earnTable').innerHTML=S.earn.length?`<thead><tr><th>Week</th><th>App</th><th class="n">Earnings</th><th class="n">HST</th><th class="n">Tips</th><th></th></tr></thead><tbody>${sorted(S.earn).map(e=>`<tr><td>${esc(e.date)}${e.src==='quarter'?' <span class="sub">(quarter total)</span>':''}</td><td>${esc(e.app)}</td><td class="n">${fmt2(e.gross)}</td><td class="n">${RIDE(e.app)?fmt2(e.hst!=null&&e.hst!==''?+e.hst:e.gross*RATE):'–'}</td><td class="n">${fmt2(e.tips||0)}</td><td><button class="del" data-k="earn" data-id="${esc(e.id)}" aria-label="Delete">×</button></td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No weeks yet. Add one above or load the sample driver on the Year-end tab.</td></tr>';
+  $('tripTable').innerHTML=S.trips.length?`<thead><tr><th>Date</th><th>Type</th><th class="n">km</th><th>Note</th><th></th></tr></thead><tbody>${sorted(S.trips).map(t=>`<tr><td>${esc(t.date)}</td><td>${t.type==='work'?'Work':'Personal'}</td><td class="n">${esc(t.km)}</td><td>${esc(t.note||'')}</td><td><button class="del" data-k="trips" data-id="${esc(t.id)}" aria-label="Delete">×</button></td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No trips yet.</td></tr>';
+  $('expTable').innerHTML=S.exp.length?`<thead><tr><th>Date</th><th>Category</th><th class="n">Amount</th><th>Note</th><th>Receipt</th><th></th></tr></thead><tbody>${sorted(S.exp).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.cat)}</td><td class="n">${fmt2(x.amt)}</td><td>${esc(x.note||'')}</td><td>${x.rc?`<button class="btn ghost small rcv" type="button" data-id="${esc(x.id)}">View</button>`:''}</td><td><button class="del" data-k="exp" data-id="${esc(x.id)}" aria-label="Delete">×</button></td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No expenses yet.</td></tr>';
+  $('odoStart').value=S.odoStart;$('odoEnd').value=S.odoEnd;
+  // summary
+  const L=[`FAREBOOKS YEAR-END SUMMARY ${YEAR} (estimate, prepared by the driver)`,``,`INCOME`,`  Ride fares (before HST):   ${fmt2(c.rides)}`,`  Delivery earnings:         ${fmt2(c.deliv)}`,`  Tips:                      ${fmt2(c.tips)}`,`  Total:                     ${fmt2(c.total+c.tips)}`,``,`EXPENSES (HST included)`];
+  for(const [k,v] of Object.entries(c.byCat))L.push(`  ${(k+':').padEnd(27)}${fmt2(v)}`);
+  L.push(`  Total:                     ${fmt2(c.expTotal)}`,``,`VEHICLE EXPENSES FOR T2125 CHART A (amounts paid, HST included)`);
+  let ca=0;for(const [k,lab] of CHART){const v=c.chartA[k]||0;ca+=v;if(v)L.push(`  ${(lab+':').padEnd(27)}${fmt2(v)}`);}
+  L.push(`  Total vehicle expenses:    ${fmt2(ca)}`,`  Business-use share:        ${(Math.round(c.pct*1000)/10).toFixed(1)}%`,`  Business part (line 9281): ${fmt2(ca*c.pct)}`,`  Not included: capital cost allowance (depreciation). If you claim ITCs, use these`,`  amounts before HST. Interest and leasing have yearly limits for passenger vehicles.`,``,`OTHER BUSINESS EXPENSES (work share)`);
+  for(const [k,v] of Object.entries(c.other))L.push(`  ${(k+':').padEnd(27)}${fmt2(v)}`);
+  L.push(``,`WHAT YOU KEPT (before income tax and CPP)`,`  Earnings and tips:         ${fmt2(c.total+c.tips)}`,`  Work share of costs:      -${fmt2(c.bizExp)}`,`  HST claimed back on costs: ${fmt2(c.itc)}`,`  Kept:                      ${fmt2(c.kept)}`,``,`VEHICLE`,`  Work km:                   ${Math.round(c.workKm)}`,`  Total km driven:           ${Math.round(c.totKm)}`,`  Work share:                ${(Math.round(c.pct*1000)/10).toFixed(1)}%`,``,`GST/HST (Ontario 13%)`,`  HST on ride fares:         ${fmt2(c.hstRides)}`,`  HST on delivery:           ${fmt2(c.hstDeliv)}${c.later?' (none in '+YEAR+'; starts '+c.crossedLong+' after passing $30,000 over four quarters)':c.over?' (on '+fmt2(c.taxDeliv)+' earned from '+c.crossed+(c.sup.start.type==='quarter'?', after passing $30,000 in one quarter)':', after passing $30,000 over four quarters)'):' (under the $30,000 tests)'}`,`  Estimated ITCs:            ${fmt2(c.itc)}`,`  Estimated net HST:         ${fmt2(c.owed)}`,`  Set aside so far:          ${fmt2(+S.setAside||0)}`,``,`Weeks of statements entered: ${c.weeks}. Figures are estimates for the accountant to review.`);
+  L.splice(L.length-2,0,...X.summaryLines);
+  $('summary').textContent=L.join('\n');
+  renderExtra(c,X);
+}
+function add(k,obj){S[k].push(Object.assign({id:uid()},obj));save();render();}
+$('earnForm').addEventListener('submit',e=>{e.preventDefault();const h=$('eHst').value;add('earn',{date:$('eDate').value,app:$('eApp').value,gross:+$('eGross').value||0,hst:h===''?null:+h,tips:+$('eTips').value||0});$('eGross').value=$('eHst').value=$('eTips').value='';});
+$('tripForm').addEventListener('submit',e=>{e.preventDefault();add('trips',{date:$('tDate').value,km:+$('tKm').value||0,type:$('tType').value,note:$('tNote').value.trim()});$('tKm').value=$('tNote').value='';});
+// receipt photos: kept in this browser (IndexedDB), never uploaded
+const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('farebooks-receipts',1);r.onupgradeneeded=()=>r.result.createObjectStore('r');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}catch(err){no(err);}});
+const rcDo=(mode,fn)=>idb().then(db=>new Promise((ok,no)=>{const tx=db.transaction('r',mode);const st=tx.objectStore('r');const req=fn(st);tx.oncomplete=()=>ok(req&&req.result);tx.onerror=()=>no(tx.error);}));
+const shrink=async f=>{try{const bmp=await createImageBitmap(f);const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*s);cv.height=Math.round(bmp.height*s);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);return await new Promise(r=>cv.toBlob(b=>r(b||f),'image/jpeg',0.8));}catch(err){return f;}};
+let expBusy=false;
+$('expForm').addEventListener('submit',async e=>{e.preventDefault();if(expBusy)return;
+  const btn=e.target.querySelector('button');
+  const id=uid(),file=$('xPhoto').files[0]||scanFile;let rc=false;$('rcMsg').textContent='';
+  if(file){expBusy=true;btn.disabled=true;btn.textContent='Saving…';}
+  if(file){try{const b=await shrink(file);await rcDo('readwrite',st=>st.put(b,id));rc=true;}catch(err){$('rcMsg').textContent='The photo could not be saved in this browser, so the expense was saved without it.';}}
+  S.exp.push({id,date:$('xDate').value,cat:$('xCat').value,amt:+$('xAmt').value||0,note:$('xNote').value.trim(),rc});save();render();
+  $('xAmt').value=$('xNote').value='';$('xPhoto').value='';$('xScan').value='';scanFile=null;$('scanMsg').textContent='';expBusy=false;btn.disabled=false;btn.textContent='Add expense';});
+document.addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;if(b.dataset.k==='exp')rcDo('readwrite',st=>st.delete(b.dataset.id)).catch(()=>{});S[b.dataset.k]=S[b.dataset.k].filter(x=>x.id!==b.dataset.id);save();render();});
+let rcUrl=null;
+document.addEventListener('click',async e=>{const b=e.target.closest('.rcv');if(!b)return;
+  try{const blob=await rcDo('readonly',st=>st.get(b.dataset.id));if(!blob)throw 0;if(rcUrl)URL.revokeObjectURL(rcUrl);rcUrl=URL.createObjectURL(blob);$('rcImg').src=rcUrl;$('rcDlg').showModal();}
+  catch(err){$('rcMsg').textContent='That photo isn\'t in this browser any more.';}});
+$('rcClose').addEventListener('click',()=>$('rcDlg').close());
+for(const id of ['odoStart','odoEnd'])$(id).addEventListener('change',()=>{S[id]=$(id).value;save();render();});
+$('setAside').addEventListener('change',()=>{S.setAside=+$('setAside').value||0;save();render();});
+$('saveForm').addEventListener('submit',e=>e.preventDefault());
+// ---------- mileage log import (Driversnote, Everlance, MileIQ, QuickBooks, spreadsheets) ----------
+function mileTable(rows){
+  for(let i=0;i<Math.min(rows.length-1,25);i++){
+    const h=rows[i].map(x=>String(x).toLowerCase().trim());
+    const pick=(...res)=>{for(const re of res){const k=h.findIndex(x=>re.test(x));if(k>=0)return k;}return -1;};
+    const date=pick(/^date$/,/^(start )?date/,/date|^started?( at)?$|start time|^time$/);
+    const dist=pick(/^(distance|kilomet(er|re)s?|km|kms|miles?)$/,/distance|kilomet|\bkm\b|\bmi(les?)?\b|mileage/);
+    if(date<0||dist<0||date===dist)continue;
+    const typ=pick(/^(category|classification|type|trip type|business\/personal|purpose type)$/,/categor|classif|business|personal|trip type/,/^purpose$/);
+    const note=pick(/^(purpose|notes?|description|trip purpose)$/,/purpose|note|descr/);
+    const from=pick(/^(start|from|start (location|address))$/,/start (loc|addr)|^from/);
+    const to=pick(/^(end|to|end (location|address)|destination)$/,/end (loc|addr)|destin|^to\b/);
+    const miles=/mile|\bmi\b/.test(h[dist])&&!/km|kilomet/.test(h[dist]);
+    const free=typ>=0&&/^purpose$/.test(h[typ]);
+    return{h:rows[i],body:rows.slice(i+1),date,dist,typ,free,note:note===typ?-1:note,from,to,miles};
+  }
+  return null;
+}
+function mileRows(t,src){
+  DMY=t.body.some(r=>{const x=String(r[t.date]||'').match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.]/);return x&&+x[1]>12;});
+  const days={};let used=0,skipped=0,unclassified=0;
+  for(const r of t.body){
+    const d=parseDate(r[t.date]);let km=money(r[t.dist]);
+    if(!d||isNaN(km)||km<=0){skipped++;continue;}
+    if(t.miles)km*=1.609344;
+    const c=t.typ>=0?String(r[t.typ]||'').toLowerCase():'';
+    let type='work';
+    if(t.typ>=0){if(/personal|private|commut/.test(c))type='personal';else if(t.free||/business|work|uber|lyft|deliver|rideshare|gig|driving/.test(c))type='work';else{unclassified++;continue;}}
+    const k=ymd(d)+'|'+type;const o=days[k]||(days[k]={date:ymd(d),type,km:0,n:0});o.km+=km;o.n++;used++;
+  }
+  return{days:Object.values(days),used,skipped,unclassified};
+}
+async function mileFile(f){
+  const n=f.name.toLowerCase();let rows;
+  if(/\.(xlsx|xls|xlsm|ods)$/.test(n)){
+    await lib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+    let best=null;for(const sn of wb.SheetNames){const rr=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:''}).map(r=>r.map(c=>String(c).trim())).filter(r=>r.some(c=>c));const t=mileTable(rr);if(t&&(!best||t.body.length>best.body.length))best=t;}
+    return best;
+  }
+  const text=await f.text();const d=(text.split('\n')[0].match(/\t/g)||[]).length>(text.split('\n')[0].match(/,/g)||[]).length?'\t':(text.split('\n')[0].match(/;/g)||[]).length>(text.split('\n')[0].match(/,/g)||[]).length?';':',';
+  rows=parseDelim(text,d);return mileTable(rows);
+}
+const mileSrc=n=>/driversnote/i.test(n)?'Driversnote':/everlance/i.test(n)?'Everlance':/mileiq/i.test(n)?'MileIQ':/quickbooks|qb/i.test(n)?'QuickBooks':'mileage export';
+async function importMiles(files){
+  const msgs=[];let added=0,dup=0;
+  for(const f of files){
+    try{
+      const t=await mileFile(f);
+      if(!t){msgs.push(`${f.name}: couldn't find a date column and a distance column. Export the trip list as CSV and try again.`);continue;}
+      const r=mileRows(t,f.name);const src=mileSrc(f.name);
+      for(const dday of r.days){
+        const note=`${dday.n} trip${dday.n>1?'s':''} from ${src}`;const km=Math.round(dday.km*10)/10;
+        if(S.trips.some(x=>x.date===dday.date&&x.type===dday.type&&Math.abs(x.km-km)<0.05&&x.note===note)){dup++;continue;}
+        S.trips.push({id:uid(),date:dday.date,km,type:dday.type,note});added++;
+      }
+      const pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`;msgs.push(`${f.name}: ${pl(r.used,'trip')} read${t.miles?' (miles changed to km)':''}${r.unclassified?`; ${pl(r.unclassified,'unclassified trip')} left out, so classify ${r.unclassified===1?'it':'them'} in your mileage app and import again`:''}${r.skipped?`; ${pl(r.skipped,'row')} skipped`:''}.`);
+    }catch(err){msgs.push(`${f.name}: couldn't be read${err&&err.message==='load'?' (the Excel reader needs an internet connection)':''}.`);}
+  }
+  if(added)save();render();
+  $('mMsg').textContent=(added?`Added ${added} day${added>1?'s':''} of mileage. `:'No new mileage added. ')+(dup?`${dup} day${dup>1?'s were':' was'} already in your log. `:'')+msgs.join(' ');
+}
+{const md=$('mDrop'),mf=$('mFile');
+  mf.addEventListener('change',()=>{if(mf.files.length)importMiles([...mf.files]);mf.value='';});
+  md.addEventListener('dragover',e=>{e.preventDefault();md.classList.add('over');});
+  md.addEventListener('dragleave',()=>md.classList.remove('over'));
+  md.addEventListener('drop',e=>{e.preventDefault();md.classList.remove('over');importMiles([...e.dataTransfer.files]);});}
+// ---------- statement import: any file, automatic when sure ----------
+function parseDelim(text,d){
+  const rows=[];let row=[],f='',q=false;
+  text=text.replace(/^﻿/,'');
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=ch;}
+    else if(ch==='"')q=true;
+    else if(ch===d){row.push(f);f='';}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';}
+    else f+=ch;}
+  if(f!==''||row.length){row.push(f);rows.push(row);}
+  return rows.map(r=>r.map(c=>String(c==null?'':c).trim())).filter(r=>r.some(c=>c!==''));
+}
+const money=v=>{if(v==null)return NaN;if(typeof v==='number')return v;let s=String(v).trim();if(!s)return NaN;const neg=/^\(.*\)$/.test(s)||/^-/.test(s.replace(/[^\d\-(]/g,''));s=s.replace(/[^\d.]/g,'');if(!s||s==='.')return NaN;const n=parseFloat(s);return neg?-n:n;};
+let DMY=false;
+const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function parseDate(v){
+  if(v instanceof Date&&!isNaN(v))return v;
+  const s=String(v||'').trim();let m;
+  if(m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))return new Date(+m[1],+m[2]-1,+m[3]);
+  if(m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;const a=+m[1],b=+m[2];return DMY?new Date(y,b-1,a):new Date(y,a-1,b);}
+  if(m=s.match(/([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})/)){const k=m[1].slice(0,3).toLowerCase();if(k in MON)return new Date(+m[3],MON[k],+m[2]);}
+  if(m=s.match(/(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})/)){const k=m[2].slice(0,3).toLowerCase();if(k in MON)return new Date(+m[3],MON[k],+m[1]);}
+  return null;
+}
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;};
+const FIELDS=[['date','Date column',true],['gross','Fare / earnings column',true],['tips','Tips column',false],['hst','HST/GST collected column',false],['type','Trip type column',false]];
+function guess(headers){
+  const h=headers.map(x=>String(x).toLowerCase().trim());
+  const pick=(...res)=>{for(const re of res){const i=h.findIndex(x=>re.test(x));if(i>=0)return i;}return -1;};
+  return{
+    date:pick(/^date\/time$/,/date|time/,/start|begin|pickup/,/week|period/),
+    gross:pick(/^fares?$/,/gross fare/,/^fares?\b/,/trip fare/,/gross/,/^earnings$/,/total earnings/,/^subtotal/,/^net/,/^total$/,/amount/,/payout/),
+    tips:pick(/^tips?$/,/tip/),
+    hst:pick(/^(hst|gst|gst\/hst|sales tax)( collected)?$/,/^(?!.*fee).*(hst|gst)/,/^(?!.*fee).*tax/),
+    type:pick(/^type$/,/trip type/,/service|product|description|category|classification/)
+  };
+}
+const SKIP=/payout|transfer|cash ?out|instant pay|bank|deposit|balance/i;
+const APPS=['Uber rides','Uber Eats','Lyft rides','Hopp rides','HOVR rides','Other ride app rides','DoorDash','SkipTheDishes','Instacart','Amazon Flex','Fantuan','Other delivery app'];
+function appFromName(n){n=String(n).toLowerCase();if(/doordash|dasher/.test(n))return'DoorDash';if(/skip/.test(n))return'SkipTheDishes';if(/instacart/.test(n))return'Instacart';if(/amazon|\bflex\b/.test(n))return'Amazon Flex';if(/fantuan/.test(n))return'Fantuan';if(/lyft/.test(n))return'Lyft rides';if(/\bhopp\b|bolt services/.test(n))return'Hopp rides';if(/\bhovr\b/.test(n))return'HOVR rides';if(/eats/.test(n))return'Uber Eats';return null;}
+// build weekly totals from a table
+function weeksFrom(t){
+  const m=t.map,body=t.body;
+  const dates=body.map(r=>String(r[m.date]||''));
+  DMY=dates.some(s=>{const x=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.]/);return x&&+x[1]>12;});
+  const weeks={};let skipped=0,used=0,bad=0;const fixed=t.app;
+  const add=(d,app)=>{const k=ymd(monday(d))+'|'+app;return weeks[k]||(weeks[k]={date:ymd(monday(d)),app,gross:0,tips:0,hst:0,hasHst:false,n:0});};
+  for(const r of body){
+    if(m.date<0||m.gross<0){skipped++;continue;}
+    const ty=m.type>=0?String(r[m.type]||''):'';
+    if(SKIP.test(ty)){skipped++;continue;}
+    const d=parseDate(r[m.date]);let g=money(r[m.gross]);
+    if(!d||isNaN(g)){skipped++;bad++;continue;}
+    const app=fixed||(/eats|deliver|food|order/i.test(ty)?'Uber Eats':(t.defApp||'Uber rides'));
+    if(/\btips?\b|gratuity/i.test(ty)&&m.tips<0){add(d,app).tips+=g;used++;continue;}
+    if(/service fee|uber fee|commission|booking fee|\bfee\b/i.test(ty)){skipped++;continue;}
+    if(m.tips>=0&&/^earnings$/i.test(t.headers[m.gross]||'')){const tv=money(r[m.tips]);if(!isNaN(tv))g-=tv;}
+    const w=add(d,app);w.gross+=g;w.n++;used++;
+    if(m.tips>=0){const v=money(r[m.tips]);if(!isNaN(v))w.tips+=v;}
+    if(m.hst>=0){const v=money(r[m.hst]);if(!isNaN(v)){w.hst+=v;w.hasHst=true;}}
+  }
+  return{weeks:Object.values(weeks).sort((a,b)=>a.date.localeCompare(b.date)||a.app.localeCompare(b.app)),used,skipped,bad};
+}
+// find the header row (statements often start with a summary block)
+function toTable(rows,name){
+  for(let i=0;i<Math.min(rows.length-1,25);i++){
+    const hdr=rows[i];if(hdr.filter(c=>/[a-z]/i.test(c)).length<2)continue;
+    const map=guess(hdr);if(map.date<0||map.gross<0)continue;
+    const body=rows.slice(i+1).map(r=>{const o={};hdr.forEach((_,j)=>o[j]=r[j]);return o;});
+    return{kind:'table',name,headers:hdr,body,map,app:appFromName(name)};
+  }
+  return null;
+}
+// confident = we know which column is which and almost every row reads cleanly
+function confident(t){
+  const res=weeksFrom(t);t.res=res;
+  if(!res.weeks.length)return false;
+  const gh=String(t.headers[t.map.gross]).toLowerCase();
+  if(/^(total|net.*|amount|payout.*)$/.test(gh)&&t.map.type<0)return false;
+  return res.used/(res.used+res.bad)>=0.8;
+}
+// lines of text (PDF) -> weekly statement, yearly quarter report, or plain transactions
+function fromText(lines,name){
+  const all=lines.join('\n'),low=all.toLowerCase();
+  const app=appFromName(name)||appFromName(low.slice(0,3000))||(/uber/.test(low)?'Uber rides':null);
+  const amt=l=>{const ms=[...l.matchAll(/-?\(?\$?\s?\d{1,3}(?:,\d{3})*\.\d{2}\)?/g)];return ms.length?money(ms[ms.length-1][0]):NaN;};
+  // yearly report with quarter totals (DoorDash and others send these to the CRA)
+  const QRE=[[1,/\bq1\b|quarter\s*1|first quarter|jan(uary)?\.?\s*(1\s*)?(-|–|to)\s*mar/i],[2,/\bq2\b|quarter\s*2|second quarter|apr(il)?\.?\s*(1\s*)?(-|–|to)\s*jun/i],[3,/\bq3\b|quarter\s*3|third quarter|jul(y)?\.?\s*(1\s*)?(-|–|to)\s*sep/i],[4,/\bq4\b|quarter\s*4|fourth quarter|oct(ober)?\.?\s*(1\s*)?(-|–|to)\s*dec/i]];
+  const quarters={};
+  for(const l of lines){for(const [q,re] of QRE){if(re.test(l)&&!(q in quarters)){const v=amt(l);if(!isNaN(v)&&!/deliver(y|ies)\s*count|number of/i.test(l))quarters[q]=v;}}}
+  if(Object.keys(quarters).length>=1&&(/quarter|q[1-4]\b/i.test(all))){
+    const years=(all.match(/\b20\d{2}\b/g)||[]).reduce((o,y)=>(o[y]=(o[y]||0)+1,o),{});
+    const year=+Object.entries(years).sort((a,b)=>b[1]-a[1])[0]?.[0]||YEAR-1;
+    return{kind:'quarters',name,year,app:app&&app!=='Uber rides'?app:'DoorDash',quarters};
+  }
+  // weekly statement: a date range plus labelled totals
+  const rng=all.match(/([A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2})\s*(?:-|–|to)\s*([A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2})/);
+  const find=(...res)=>{for(const re of res){const l=lines.find(x=>re.test(x));if(l){const v=amt(l);if(!isNaN(v))return v;}}return NaN;};
+  if(rng){
+    const fare=find(/^\s*(gross\s+)?fares?\b/i,/trip fares?/i,/^\s*fare\b/i);
+    const total=find(/total earnings/i,/^\s*earnings\b/i);
+    const gross=!isNaN(fare)?fare:total;
+    if(!isNaN(gross)){
+      const tips=find(/^\s*tips?\b/i);const hst=find(/^(?!.*fee).*(gst|hst|sales tax)/i);
+      const d=parseDate(rng[1]);
+      if(d)return{kind:'weeks',name,res:{weeks:[{date:ymd(monday(d)),app:app||'Uber rides',gross:Math.abs(gross)-(isNaN(fare)&&!isNaN(tips)?Math.abs(tips):0),tips:isNaN(tips)?0:Math.abs(tips),hst:isNaN(hst)?0:Math.abs(hst),hasHst:!isNaN(hst),n:1}],used:1,skipped:0},sure:!isNaN(fare)};
+    }
+  }
+  // fall back: lines that hold a date and an amount become a table
+  const rows=[];for(const l of lines){const d=parseDate(l.match(/\d{4}-\d{2}-\d{2}|\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}/)?.[0]);const v=amt(l);if(d&&!isNaN(v))rows.push([ymd(d),l.replace(/\s+/g,' ').trim(),String(v)]);}
+  if(rows.length)return{kind:'table',name,headers:['Date','Description','Amount'],body:rows.map(r=>({0:r[0],1:r[1],2:r[2]})),map:{date:0,gross:2,tips:-1,hst:-1,type:1},app:app&&app!=='Uber rides'?app:null};
+  return null;
+}
+// lazy-load readers for Excel and PDF
+const libs={};
+function lib(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.appendChild(s);}));}
+async function pdfLines(buf){
+  await lib('lib/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+  const doc=await pdfjsLib.getDocument({data:buf}).promise;const out=[];
+  for(let p=1;p<=Math.min(doc.numPages,40);p++){
+    const tc=await (await doc.getPage(p)).getTextContent();const rows={};
+    for(const it of tc.items){if(!it.str.trim())continue;const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push(it);}
+    Object.keys(rows).sort((a,b)=>b-a).forEach(y=>out.push(rows[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join('  ').replace(/\s{3,}/g,'  ')));
+  }
+  return out;
+}
+async function readOne(f){
+  const n=f.name.toLowerCase();
+  if(/\.(xlsx|xls|xlsm|ods|numbers)$/.test(n)){
+    await lib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+    let best=null;for(const sn of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:''}).map(r=>r.map(c=>String(c).trim())).filter(r=>r.some(c=>c));const t=toTable(rows,f.name);if(t&&(!best||t.body.length>best.body.length))best=t;}
+    return best;
+  }
+  if(/\.pdf$/.test(n)||f.type==='application/pdf')return fromText(await pdfLines(await f.arrayBuffer()),f.name);
+  if(/\.(png|jpe?g|heic|webp|gif)$/.test(n)||/^image\//.test(f.type))return{kind:'unsupported',name:f.name,why:'Photos and screenshots can\'t be read yet. Download the statement as a file (CSV, Excel or PDF) instead.'};
+  const text=await f.text();
+  const first=text.split(/\r?\n/).slice(0,10).join('\n');
+  const d=[',','\t',';','|'].map(c=>[c,(first.match(new RegExp(c==='|'?'\\|':c,'g'))||[]).length]).sort((a,b)=>b[1]-a[1])[0];
+  if(d[1]>=3){const t=toTable(parseDelim(text,d[0]),f.name);if(t)return t;}
+  return fromText(text.split(/\r?\n/),f.name);
+}
+let IMP=null,QUEUE=[],UNDO=null;
+function apply(weeks,src){
+  let added=0,replaced=0;
+  for(const w of weeks){
+    const i=S.earn.findIndex(e=>e.date===w.date&&e.app===w.app);
+    const rec={id:uid(),date:w.date,app:w.app,gross:+w.gross.toFixed(2),hst:w.hasHst?+w.hst.toFixed(2):null,tips:+w.tips.toFixed(2),src};
+    if(i>=0){S.earn[i]=rec;replaced++;}else{S.earn.push(rec);added++;}
+  }
+  return[added,replaced];
+}
+async function readFiles(files){
+  const list=[...files];if(!list.length)return;
+  $('importMsg').textContent=`Reading ${list.length} file${list.length>1?'s':''}…`;
+  const snap=JSON.stringify(S.earn);const done=[],problems=[];let A=0,R=0;
+  for(const f of list){
+    let r;try{r=await readOne(f);}catch(e){r={kind:'unsupported',name:f.name,why:'Couldn\'t open this file. If it\'s a PDF, it may be a scan or password-protected.'};}
+    if(!r){problems.push(`${f.name}: no dates and amounts found in it.`);continue;}
+    if(r.kind==='unsupported'){problems.push(`${r.name}: ${r.why}`);continue;}
+    if(r.kind==='quarters'){
+      const ws=Object.entries(r.quarters).map(([q,v])=>({date:ymd(new Date(r.year,q*3,0)),app:r.app,gross:Math.abs(v),tips:0,hst:0,hasHst:false}));
+      const [a,b]=apply(ws.map(w=>({...w})),'quarter');A+=a;R+=b;
+      done.push(`${r.name}: ${ws.length} quarter total${ws.length>1?'s':''} for ${r.app} ${r.year}`);continue;}
+    if(r.kind==='weeks'&&r.sure){const [a,b]=apply(r.res.weeks,'import');A+=a;R+=b;done.push(`${r.name}: week of ${r.res.weeks[0].date}`);continue;}
+    if(r.kind==='weeks'){r.kind='table';}
+    if(r.kind==='table'&&confident(r)){const [a,b]=apply(r.res.weeks,'import');A+=a;R+=b;done.push(`${r.name}: ${r.res.weeks.length} week${r.res.weeks.length>1?'s':''} from ${r.res.used} rows`);continue;}
+    if(r.kind==='table')QUEUE.push(r);else problems.push(`${r.name}: couldn't tell which numbers are earnings.`);
+  }
+  save();render();
+  if(A||R)UNDO=snap;
+  const msg=[];
+  if(done.length)msg.push(`<strong>Added automatically:</strong> ${done.map(esc).join('; ')}.${R?` Replaced ${R} week${R>1?'s':''} you already had.`:''} <button class="btn ghost small" id="undoImp" type="button">Undo</button>`);
+  if(problems.length)msg.push(problems.map(esc).join('<br>'));
+  if(QUEUE.length)msg.push(`<strong>${QUEUE.length} file${QUEUE.length>1?'s need':' needs'} a quick check</strong>: we weren't sure which column is the fare.`);
+  $('importMsg').innerHTML=msg.join('<br>')||'Nothing to add.';
+  nextQueued();
+}
+function nextQueued(){
+  if(!QUEUE.length){IMP=null;$('mapBox').classList.add('hide');return;}
+  IMP=QUEUE.shift();
+  const {headers,map}=IMP;
+  const opts=sel=>`<option value="-1">(none)</option>`+headers.map((h,i)=>`<option value="${i}"${i===sel?' selected':''}>${esc(h||'Column '+(i+1))}</option>`).join('');
+  $('mapGrid').innerHTML=FIELDS.map(([k,l,req])=>`<label>${esc(l)}${req?'':' (optional)'}<select data-f="${k}">${opts(map[k])}</select></label>`).join('')+
+    `<label>Count trips as<select id="impApp"><option value="">Rides, or Uber Eats where the type says delivery</option>${APPS.map(a=>`<option${IMP.app===a?' selected':''}>${a}</option>`).join('')}</select></label>`;
+  $('mapBox').classList.remove('hide');buildPreview();
+}
+function buildPreview(){
+  IMP.app=$('impApp').value||null;
+  const res=weeksFrom(IMP);IMP.res=res;
+  const ex=new Set(S.earn.map(e=>e.date+'|'+e.app));
+  $('preview').innerHTML=res.weeks.length?`<thead><tr><th>Week of</th><th>App</th><th class="n">Rows</th><th class="n">Earnings</th><th class="n">HST</th><th class="n">Tips</th></tr></thead><tbody>${res.weeks.map(w=>`<tr><td>${esc(w.date)}${ex.has(w.date+'|'+w.app)?' <span class="sub">(replaces)</span>':''}</td><td>${esc(w.app)}</td><td class="n">${w.n}</td><td class="n">${fmt2(w.gross)}</td><td class="n">${w.hasHst?fmt2(w.hst):'est. '+fmt2(RIDE(w.app)?w.gross*RATE:0)}</td><td class="n">${fmt2(w.tips)}</td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No usable rows with these columns. Pick the date and earnings columns above.</td></tr>';
+  $('importBtn').disabled=!res.weeks.length;
+  $('fileInfo').textContent=`${IMP.name}: ${res.used} rows used, ${res.skipped} skipped (payouts, fees, blank or unreadable rows). Check the columns match.`;
+}
+$('mapGrid').addEventListener('change',e=>{const s=e.target.closest('select');if(!s||!IMP)return;if(s.dataset.f)IMP.map[s.dataset.f]=+s.value;buildPreview();});
+$('file').addEventListener('change',e=>{readFiles(e.target.files);e.target.value='';});
+const dz=$('drop');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');readFiles(e.dataTransfer.files);});
+$('cancelImp').addEventListener('click',()=>nextQueued());
+$('importBtn').addEventListener('click',()=>{
+  if(!IMP||!IMP.res||!IMP.res.weeks.length)return;
+  const snap=JSON.stringify(S.earn);const [a,b]=apply(IMP.res.weeks,'import');save();render();UNDO=snap;
+  $('importMsg').innerHTML=`Added ${a} week${a===1?'':'s'} from ${esc(IMP.name)}${b?`, replaced ${b}`:''}. <button class="btn ghost small" id="undoImp" type="button">Undo</button>`;
+  nextQueued();
+});
+document.addEventListener('click',e=>{if(e.target.id!=='undoImp'||!UNDO)return;S.earn=JSON.parse(UNDO);UNDO=null;save();render();$('importMsg').textContent='Import undone.';});
+// DoorDash quarter totals
+{const y=YEAR;$('qYear').innerHTML=[y,y-1,y-2].map(v=>`<option>${v}</option>`).join('');}
+$('qForm').addEventListener('submit',e=>{e.preventDefault();
+  const y=+$('qYear').value,q=+$('qQ').value,app=$('qApp').value,amt=+$('qAmt').value||0;
+  const date=ymd(new Date(y,q*3,0));
+  const i=S.earn.findIndex(x=>x.date===date&&x.app===app&&x.src==='quarter');
+  const rec={id:uid(),date,app,gross:amt,hst:null,tips:0,src:'quarter'};
+  if(i>=0)S.earn[i]=rec;else S.earn.push(rec);
+  save();render();$('qAmt').value='';$('importMsg').textContent='';
+});
+// downloads: the viewer confirms each file
+let DL=null;
+(async()=>{try{DL=(window.claude&&typeof window.claude.use==='function')?await window.claude.use('downloads'):null;}catch(err){DL=null;}$('dlCard').classList.toggle('hide',!DL);$('remCard').classList.toggle('hide',!DL);})();
+function tables(){
+  const c=calc(),X=S.exp,E=S.earn,T=S.trips,cat=n=>CATS.find(k=>k[0]===n)||CATS[0];
+  const sum=$('summary').textContent.split('\n').map(l=>[l]);
+  const earn=[['Week','App','Earnings before fee and HST','HST','Tips','Source']].concat([...E].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,e.app,e.gross,RIDE(e.app)?r2(e.hst!=null&&e.hst!==''?+e.hst:e.gross*RATE):c.taxAmt.get(e.id)?r2(c.taxAmt.get(e.id)*RATE):'',e.tips||0,e.src==='quarter'?'Quarter total':e.src==='import'?'Statement file':'Typed in']));
+  const exp=[['Date','Category','Amount paid (HST included)','Share counted for work','Note','Receipt photo']].concat([...X].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>{const k=cat(x.cat);return[x.date,x.cat,x.amt,k[1]==='biz'?'100%':Math.round(c.pct*100)+'%',x.note||'',x.rc?'Yes (in FareBooks)':'No'];}));
+  const miles=[['Date','Type','Kilometres','Note']].concat([...T].sort((a,b)=>a.date.localeCompare(b.date)).map(t=>[t.date,t.type==='work'?'Work':'Personal',t.km,t.note||'']),[[],['Odometer Jan 1',S.odoStart||''],['Odometer today',S.odoEnd||''],['Work share',Math.round(c.pct*100)+'%']]);
+  return{sum,earn,exp,miles};
+}
+const dlErr=err=>err&&err.code==='declined'?'Download cancelled.':err&&err.code==='rate_limited'?'Another download is waiting for your OK. Try again in a moment.':err&&err.code==='host_unavailable'?'This app can\'t save files. Open FareBooks in a browser or on a computer to download.':'Downloads aren\'t available here.';
+async function buildXlsx(){
+  await lib('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+  const c=calc(),cat=n=>CATS.find(k=>k[0]===n)||CATS[0];
+  const NAVY='FF12317A',BAND='FFF2F4FA',LINE='FFC9CFE0',GREY='FF5A6380',MONEY='$#,##0.00;-$#,##0.00',PCT='0.0%',KM='#,##0 "km"';
+  const wb=new ExcelJS.Workbook();wb.creator='FareBooks';wb.created=new Date();wb.title=`FareBooks ${YEAR} records`;wb.calcProperties.fullCalcOnLoad=true;
+  const d=s=>{const [y,m,dd]=String(s).split('-').map(Number);return new Date(Date.UTC(y,(m||1)-1,dd||1));};
+  const title=(ws,text,sub,cols)=>{ws.mergeCells(1,1,1,cols);const a=ws.getCell(1,1);a.value=text;a.font={bold:true,size:16,color:{argb:NAVY}};ws.getRow(1).height=26;
+    ws.mergeCells(2,1,2,cols);const b=ws.getCell(2,1);b.value=sub;b.font={italic:true,size:10,color:{argb:GREY}};b.alignment={wrapText:true,vertical:'top'};ws.getRow(2).height=30;};
+  const head=(row)=>{row.height=32;row.eachCell(cl=>{cl.font={bold:true,color:{argb:'FFFFFFFF'}};cl.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}};cl.alignment={vertical:'middle',wrapText:true};});};
+  const band=(ws,from,to,cols)=>{for(let r=from;r<=to;r++){const row=ws.getRow(r);for(let k=1;k<=cols;k++){const cl=row.getCell(k);cl.border={bottom:{style:'thin',color:{argb:LINE}}};if((r-from)%2)cl.fill={type:'pattern',pattern:'solid',fgColor:{argb:BAND}};}}};
+  const total=(row,cols)=>{for(let k=1;k<=cols;k++){const cl=row.getCell(k);cl.font={bold:true};cl.border={top:{style:'medium',color:{argb:NAVY}}};}};
+  const print=(ws,landscape)=>{Object.assign(ws.pageSetup,{orientation:landscape?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.5,right:.5,top:.6,bottom:.6,header:.3,footer:.3}});ws.headerFooter={oddFooter:'&LFareBooks · estimates, not tax advice&RPage &P of &N'};};
+  const sub=`Prepared ${new Date().toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'})}. Estimates prepared by the driver for an accountant to review. Not tax advice.`;
+
+  // Summary
+  const S1=wb.addWorksheet('Summary',{views:[{showGridLines:false}]});
+  S1.properties.tabColor={argb:'FFE2452B'};S1.columns=[{width:56},{width:22}];title(S1,`FareBooks ${YEAR} year-end summary`,sub,2);
+  let r=4;
+  const glance=[['Estimated net HST to send',c.owed,MONEY],['Payment due (yearly filers)',`April 30, ${YEAR+1}`,null],['Still to set aside',Math.max(0,c.owed-(+S.setAside||0)),MONEY],['What you kept (before income tax and CPP)',c.kept,MONEY],['Work share of driving',c.pct,PCT]];
+  const section=(name,label2)=>{const row=S1.getRow(r++);row.values=[name,label2??'Amount'];head(row);row.getCell(2).alignment={horizontal:'right',vertical:'middle'};};
+  const line=(label,val,fmt,isTotal)=>{const row=S1.getRow(r++);row.values=[label,val];row.getCell(2).numFmt=fmt||MONEY;row.getCell(1).border=row.getCell(2).border={bottom:{style:'thin',color:{argb:LINE}}};if(isTotal)total(row,2);};
+  const gap=()=>{r++;};
+  section('At a glance','');for(const g of glance){const row=S1.getRow(r++);row.values=[g[0],g[1]];row.getCell(1).font={bold:true};row.getCell(2).font={bold:true,size:12,color:{argb:NAVY}};row.getCell(2).alignment={horizontal:'right'};if(g[2])row.getCell(2).numFmt=g[2];for(const k of [1,2])row.getCell(k).fill={type:'pattern',pattern:'solid',fgColor:{argb:BAND}};row.getCell(1).border=row.getCell(2).border={bottom:{style:'thin',color:{argb:LINE}}};}gap();
+  section('Driver details (fill in)','');for(const lab of ['Name','GST/HST number (ends in RT0001)','Filing period (yearly or quarterly)','Accountant']){const row=S1.getRow(r++);row.values=[lab,''];row.getCell(2).border={bottom:{style:'thin',color:{argb:GREY}}};row.getCell(1).border={bottom:{style:'thin',color:{argb:LINE}}};}gap();
+  section('Income');line('Ride fares (before HST)',c.rides);line('Delivery earnings',c.deliv);line('Tips',c.tips);line('Total income',c.total+c.tips,MONEY,true);gap();
+  section('Expenses paid (HST included)');for(const [k,v] of Object.entries(c.byCat))line(k,v);line('Total expenses',c.expTotal,MONEY,true);gap();
+  section('Vehicle expenses for T2125 Chart A (HST included)');let ca=0;for(const [k,lab] of CHART){const v=c.chartA[k]||0;ca+=v;if(v)line(lab,v);}
+  line('Total vehicle expenses',ca,MONEY,true);line('Business-use share',c.pct,PCT);line('Business part (line 9281, before CCA)',ca*c.pct,MONEY,true);gap();
+  if(Object.keys(c.other).length){section('Other business expenses (work share)');for(const [k,v] of Object.entries(c.other))line(k,v);gap();}
+  section('Mileage','');line('Work kilometres',Math.round(c.workKm),KM);line('Total kilometres driven',Math.round(c.totKm),KM);line('Work share of driving',c.pct,PCT);gap();
+  section('GST/HST (Ontario 13%)');line('HST on ride fares',c.hstRides);line(c.later?`HST on delivery (none in ${YEAR}; starts ${c.crossedLong}, over $30,000 in four quarters)`:c.over?`HST on delivery (from ${c.crossed}, ${c.sup.start.type==='quarter'?'over $30,000 in one quarter':'over $30,000 in four quarters'})`:'HST on delivery (under the $30,000 tests)',c.hstDeliv);
+  line('Estimated input tax credits (ITCs)',-c.itc);line('Estimated net HST to send',c.owed,MONEY,true);line('Set aside so far',+S.setAside||0);gap();
+  section('What you kept (before income tax and CPP)');line('Earnings and tips',c.total+c.tips);line('Work share of costs',-c.bizExp);line('HST claimed back on costs',c.itc);line('Kept',c.kept,MONEY,true);gap();
+  {const X=extra(c);section(`Income tax and CPP on the driving (estimate, ${TAXYEAR} Ontario rates)`);line('Net business income',Math.max(0,X.ni));line('CPP (self-employed, both halves)',X.tx.cpp);line('Income tax (federal and Ontario)',X.tx.tax);line('Total to set aside',X.tx.total,MONEY,true);line('Already set aside',+S.taxSet||0);gap();
+   section(`GST/HST return lines (${X.method==='quick'?'Quick Method':'regular method'}, ${S.filing==='quarterly'?'quarterly':'yearly'} filer)`,'');
+   for(const pd of X.P){const v=X.method==='quick'?pd.quick:pd;const hr=S1.getRow(r++);hr.values=[pd.name,''];hr.getCell(1).font={bold:true};
+     line(X.method==='quick'?'Line 101: sales including HST':'Line 101: sales before HST',v.l101);line(X.method==='quick'?'Line 105: 8.8% of line 101, less the 1% credit':'Line 105: HST charged',v.l105);line(X.method==='quick'?'Line 108: HST on capital purchases':'Line 108: ITCs',v.l108);line('Line 109: net tax (negative = refund)',v.l109,MONEY,true);}
+   line('Regular method, net HST for the year',X.regNet);line('Quick Method, net HST for the year',X.quickNet);gap();}
+  const notes=[`Yearly filers: ${YEAR} HST payment due April 30, ${YEAR+1}; return due June 15, ${YEAR+1}.`,'Vehicle amounts include HST. If you claim ITCs, use the amounts before HST.','Capital cost allowance (depreciation) is not included. Interest and leasing have yearly limits for passenger vehicles.','FareBooks is not affiliated with any rideshare or delivery app or the CRA.'];
+  for(const n of notes){S1.mergeCells(r,1,r,2);const cl=S1.getCell(r,1);cl.value=n;cl.font={size:10,color:{argb:GREY}};cl.alignment={wrapText:true,vertical:'top'};S1.getRow(r).height=28;r++;}
+  print(S1,false);
+
+  // data sheets
+  const sheet=(name,heading,cols,rows,moneyCols,totals,landscape,extra)=>{
+    const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:3,showGridLines:false}]});
+    ws.columns=cols.map(x=>({width:x[1]}));title(ws,heading,sub,cols.length);
+    const h=ws.getRow(3);h.values=cols.map(x=>x[0]);head(h);cols.forEach((x,k)=>{if(x[2]&&x[2]!=='yyyy-mm-dd')h.getCell(k+1).alignment={horizontal:'right',vertical:'middle',wrapText:true};});
+    rows.forEach((v,i)=>{const row=ws.getRow(4+i);row.values=v;cols.forEach((x,k)=>{if(x[2])row.getCell(k+1).numFmt=x[2];else row.getCell(k+1).alignment={indent:1};});});
+    cols.forEach((x,k)=>{if(!x[2])h.getCell(k+1).alignment={indent:1,vertical:'middle',wrapText:true};});
+    const last=3+rows.length;if(rows.length){band(ws,4,last,cols.length);ws.autoFilter={from:{row:3,column:1},to:{row:last,column:cols.length}};}
+    if(totals&&rows.length){const tr=ws.getRow(last+1);tr.getCell(1).value='Total';for(const k of totals){const L=String.fromCharCode(64+k);tr.getCell(k).value={formula:`SUM(${L}4:${L}${last})`,result:r2(rows.reduce((a,v)=>a+(v[k-1]&&typeof v[k-1]==='object'&&'result' in v[k-1]?+v[k-1].result:+v[k-1]||0),0))};tr.getCell(k).numFmt=cols[k-1][2];}total(tr,cols.length);}
+    if(extra)extra(ws,last+3);
+    ws.properties.tabColor={argb:NAVY};ws.pageSetup.printTitlesRow='3:3';print(ws,landscape);return ws;};
+  const E=[...S.earn].sort((a,b)=>a.date.localeCompare(b.date));
+  sheet('Earnings',`FareBooks ${YEAR} earnings by week`,[['Week of',13,'yyyy-mm-dd'],['App',16],['Earnings before fee and HST',18,MONEY],['HST',13,MONEY],['HST source',18],['Tips',12,MONEY],['Entered from',16]],
+    E.map(e=>{const has=e.hst!=null&&e.hst!=='',ta=c.taxAmt.get(e.id);return[d(e.date),e.app,e.gross,RIDE(e.app)?r2(has?+e.hst:e.gross*RATE):ta?r2(ta*RATE):null,RIDE(e.app)?(has?'From statement':'Estimated at 13%'):ta?(ta<e.gross?'Estimated (part over $30,000)':'Estimated (over $30,000)'):'Under $30,000',e.tips||0,e.src==='quarter'?'Quarter total':e.src==='import'?'Statement file':'Typed in'];}),[],[3,4,6],true);
+  const months={};const mk=s=>String(s).slice(0,7);const M=k=>(months[k]=months[k]||{r:0,dl:0,tp:0,h:0,x:0,km:0});
+  for(const e of S.earn.filter(e=>inYear(e.date))){const m=M(mk(e.date));if(RIDE(e.app)){m.r+=e.gross;m.h+=r2(e.hst!=null&&e.hst!==''?+e.hst:e.gross*RATE);}else{m.dl+=e.gross;{const ta=c.taxAmt.get(e.id);if(ta)m.h+=r2(ta*RATE);}}m.tp+=e.tips||0;}
+  for(const x of S.exp.filter(x=>inYear(x.date)))M(mk(x.date)).x+=x.amt;
+  for(const tr of S.trips.filter(x=>inYear(x.date)&&x.type==='work'))M(mk(tr.date)).km+=tr.km;
+  sheet('By month',`FareBooks ${YEAR} totals by month`,[['Month',14,'mmmm yyyy'],['Ride fares',14,MONEY],['Delivery',14,MONEY],['Tips',12,MONEY],['HST charged',14,MONEY],['Expenses paid',15,MONEY],['Work km',12,'#,##0.0']],
+    Object.keys(months).sort().map(k=>{const m=months[k];return[d(k+'-01'),+m.r.toFixed(2),+m.dl.toFixed(2),+m.tp.toFixed(2),+m.h.toFixed(2),+m.x.toFixed(2),+m.km.toFixed(1)];}),[],[2,3,4,5,6,7],true);
+  const X=[...S.exp].sort((a,b)=>a.date.localeCompare(b.date));
+  sheet('Expenses',`FareBooks ${YEAR} expenses`,[['Date',13,'yyyy-mm-dd'],['Category',26],['Amount paid (HST incl.)',16,MONEY],['Work share',11,PCT],['Work part',14,MONEY],['Note',30],['Receipt photo',13]],
+    X.map((x,i)=>{const sh=cat(x.cat)[1]==='biz'?1:c.pct;return[d(x.date),x.cat,x.amt,sh,{formula:`C${4+i}*D${4+i}`,result:x.amt*sh},x.note||'',x.rc?'Yes (in FareBooks)':'No'];}),[],[3,5],true);
+  const T=[...S.trips].sort((a,b)=>a.date.localeCompare(b.date));
+  sheet('Mileage',`FareBooks ${YEAR} mileage log`,[['Date',13,'yyyy-mm-dd'],['Type',11],['Kilometres',13,'#,##0.0'],['Note',34]],
+    T.map(t=>[d(t.date),t.type==='work'?'Work':'Personal',t.km,t.note||'']),[],[3],false,(ws,at)=>{
+      const rows=[['Odometer on January 1',+S.odoStart||null,'#,##0'],['Odometer at last entry',+S.odoEnd||null,'#,##0'],['Work kilometres',Math.round(c.workKm),KM],['Total kilometres driven',Math.round(c.totKm),KM],['Work share of driving',c.pct,PCT]];
+      rows.forEach((v,i)=>{const row=ws.getRow(at+i);row.getCell(1).value=v[0];row.getCell(1).font={bold:true};ws.mergeCells(at+i,1,at+i,2);row.getCell(3).value=v[1];row.getCell(3).numFmt=v[2];row.getCell(3).border={bottom:{style:'thin',color:{argb:LINE}}};});});
+  return wb.xlsx.writeBuffer();
+}
+$('dlXlsx').addEventListener('click',async()=>{if(!DL)return;$('dlMsg').textContent='Preparing…';
+  let buf;try{buf=await buildXlsx();}catch(err){$('dlMsg').textContent='Couldn\'t build the spreadsheet. Check your connection, or use the CSV file.';return;}
+  try{await DL.save({filename:`FareBooks-${YEAR}-records.xlsx`,data:new Uint8Array(buf)});$('dlMsg').textContent='Saved.';}
+  catch(err){$('dlMsg').textContent=dlErr(err);}});
+$('dlCsv').addEventListener('click',async()=>{if(!DL)return;
+  const q=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+  const tb=tables(),rows=[];for(const [n,r] of [['EARNINGS',tb.earn],['EXPENSES',tb.exp],['MILEAGE',tb.miles]]){rows.push([n],...r,[]);}
+  try{await DL.save({filename:`FareBooks-${YEAR}-records.csv`,data:'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')});$('dlMsg').textContent='Saved.';}
+  catch(err){$('dlMsg').textContent=dlErr(err);}});
+$('copyBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('summary').textContent);$('copyMsg').textContent='Copied.';}catch(e){$('copyMsg').textContent='Copy was blocked. Select the text above and copy it.';}});
+$('sampleBtn').addEventListener('click',()=>{
+  S=blank();const y=YEAR;
+  for(let w=0;w<44;w++){const d=new Date(y,0,5+w*7);if(d>today)break;const ds=d.toISOString().slice(0,10);
+    const r=420+((w*37)%160),dl=180+((w*53)%120);
+    S.earn.push({id:uid(),date:ds,app:'Uber rides',gross:r,hst:+(r*RATE).toFixed(2),tips:30+(w%5)*6});
+    S.earn.push({id:uid(),date:ds,app:'DoorDash',gross:dl,hst:null,tips:25+(w%4)*5});
+    S.trips.push({id:uid(),date:ds,km:310+(w%6)*20,type:'work',note:'Week of shifts'});
+    S.exp.push({id:uid(),date:ds,cat:'Gas',amt:95+(w%3)*10,note:''});
+    S.exp.push({id:uid(),date:ds,cat:'App service fees',amt:+(r*0.25*1.13).toFixed(2),note:'From the weekly tax summary'});}
+  S.exp.push({id:uid(),date:`${y}-03-14`,cat:'Repairs and maintenance',amt:640,note:'Brakes'});
+  S.exp.push({id:uid(),date:`${y}-11-20`,cat:'Tires',amt:880,note:'Winter tires'});
+  for(let m=0;m<11&&m<=today.getMonth();m++)S.exp.push({id:uid(),date:`${y}-${String(m+1).padStart(2,'0')}-02`,cat:'Phone and data',amt:62,note:''});
+  S.exp.push({id:uid(),date:`${y}-01-15`,cat:'Insurance',amt:3400,note:'Rideshare endorsement'});
+  S.odoStart='84200';S.odoEnd=String(84200+Math.round(S.trips.reduce((a,t)=>a+t.km,0)/0.72));S.setAside=900;
+  save();render();$('clearMsg').textContent='Sample driver loaded: rides and DoorDash, about 72% work driving.';
+});
+let armed=false;
+$('clearBtn').addEventListener('click',()=>{if(!armed){armed=true;$('clearBtn').textContent='Tap again to clear everything';return;}armed=false;$('clearBtn').textContent='Clear all data';S=blank();save();render();rcDo('readwrite',st=>st.clear()).catch(()=>{});$('clearMsg').textContent='All data cleared.';});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  for(const t of document.querySelectorAll('#tabs button'))t.setAttribute('aria-selected',t===b);
+  for(const v of document.querySelectorAll('.view'))v.classList.toggle('hide',v.id!==b.dataset.t);
+  try{history.replaceState(null,'','#'+b.dataset.t)}catch(err){}});
+const h=location.hash.slice(1);if(h){const b=document.querySelector(`#tabs button[data-t="${h}"]`);if(b)b.click();}
+render();
+}
+</script>
+</body>
+</html>

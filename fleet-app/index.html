@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<script>window.FB_ACCESS={"product": "fleet", "trialDays": 14, "code": "", "pricing": "https://farebooksapp.github.io/pricing.html#fleet", "links": {"fleetFounding": "", "fleetMonthly": ""}, "plans": [{"key": "fleetFounding", "label": "Founding business: $99 a year"}, {"key": "fleetMonthly", "label": "$15 a month"}], "pitch": "Keep HST, per-car profit and your year-end spreadsheet in one place. Pick a plan to keep using FareBooks Fleet."};</script>
+<script src="/assets/access.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FareBooks Fleet: HST and profit per car</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: calm money app for small car rental business owners; short labels, numbers first.
+IDEA: the owner's ledger: HST status, set-aside meter and profit per car at a glance.
+PICTURE: the big HST figure and the profit-per-car table on the dashboard.
+COLOUR and TYPE: plate blue fields, white cards, coral for money owed; Barlow Condensed numbers + Barlow.
+LAYOUT: top bar with tabs, one column of cards on phones, two on wide screens.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5fa,#0c1330);--card:light-dark(#fff,#16204a);--ink:light-dark(#0f1a3d,#eef1fb);
+--soft:light-dark(#56617f,#aab3d1);--blue:light-dark(#12317a,#7ea0ff);--bar:light-dark(#12317a,#0a1230);
+--line:light-dark(#dde2ee,#2a3668);--coral:light-dark(#d9432a,#ff7a61);--ok:light-dark(#1d6b4f,#6fd3aa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--bar);color:#fff;padding:14px max(4vw,14px) 0}
+.brand{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;max-width:1100px;margin:0 auto}
+.brand b{font:700 28px/1 "Barlow Condensed",sans-serif}.brand small{color:#c9d3f2;font-size:13px}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:1100px;margin:10px auto 0}
+nav button{flex:none;background:none;border:0;color:#c9d3f2;font:600 16px Barlow,sans-serif;padding:12px 14px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer}
+nav button[aria-selected=true]{color:#fff;border-color:#ff7a61}
+nav button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ff7a61;outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+.big{font:700 clamp(44px,8vw,64px)/1 "Barlow Condensed",sans-serif;color:var(--coral);white-space:nowrap}
+.big.ok{color:var(--ok)}
+.sub{color:var(--soft);font-size:14px}
+.meter{height:16px;border-radius:9px;background:color-mix(in srgb,var(--blue) 14%,transparent);overflow:hidden;margin:12px 0 6px}
+.meter i{display:block;height:100%;background:var(--blue);border-radius:9px;transition:width .4s}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.kv span:last-child{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kv:last-child{border:0}
+.alert{border-left:4px solid var(--coral);padding:10px 12px;background:color-mix(in srgb,var(--coral) 8%,transparent);border-radius:6px;margin:0 0 10px}
+.alert.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,transparent)}
+form.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-bottom:14px}
+label{font-size:14px;font-weight:600;display:block}
+input,select,textarea{width:100%;font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border:2px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);margin-top:4px}
+textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:14px}
+.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:9px;border:2px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer}
+.btn.ghost{background:none;color:var(--blue)}
+.btn.small{min-height:36px;padding:4px 10px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+#preview td:first-child,#preview td:nth-child(2){white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.empty{color:var(--soft);padding:14px 0}
+.del{background:none;border:0;color:var(--soft);cursor:pointer;font-size:20px;min-width:36px;min-height:36px}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px;font-size:14px;overflow-x:auto}
+.hide{display:none}
+#rcDlg{border:0;border-radius:12px;padding:12px;max-width:min(92vw,720px)}#rcDlg img{max-width:100%;max-height:75vh;display:block;margin-bottom:10px}#rcDlg::backdrop{background:rgba(0,0,0,.5)}
+.drop{display:flex;align-items:center;justify-content:center;text-align:center;min-height:90px;border:2px dashed var(--line);border-radius:12px;padding:14px;cursor:pointer;color:var(--blue);font-size:16px;margin:10px 0}
+.drop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop:focus-within{outline:3px solid #ff7a61;outline-offset:2px}
+.foot{color:var(--soft);font-size:13px;margin-top:22px}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}table{font-size:14px}}
+@media(max-width:520px){#perCar th:nth-child(2),#perCar td:nth-child(2){display:none}#perCar{font-size:13px}#perCar th,#perCar td{padding:8px 4px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div class="top">
+<div class="brand"><b>FareBooks Fleet</b><small>Early access for Ontario rental businesses and Turo hosts. Your data stays in this browser.</small></div>
+<nav role="tablist" id="tabs">
+<button role="tab" data-t="dash" aria-selected="true">Dashboard</button>
+<button role="tab" data-t="cars">Cars</button>
+<button role="tab" data-t="rent">Rentals</button>
+<button role="tab" data-t="exp">Costs</button>
+<button role="tab" data-t="year">Year-end</button>
+</nav>
+</div>
+
+<main>
+<section id="dash" class="view">
+<div class="row" style="margin-bottom:12px"><label style="max-width:220px">Year<select id="yearSel"></select></label></div>
+<div id="alerts"></div>
+<div class="grid">
+<div class="card">
+<h2 id="dNetTitle">Estimated HST to send the CRA</h2>
+<div class="big" id="dNet"></div>
+<div class="meter" aria-hidden="true"><i id="dMeter"></i></div>
+<div class="sub" id="dSaved"></div>
+<label style="margin-top:12px">Amount set aside so far<input type="number" id="setAside" min="0" step="10" inputmode="decimal"></label>
+</div>
+<div class="card">
+<h2>HST status</h2>
+<div id="dStatus"></div>
+<label style="margin-top:12px">Registered for GST/HST from (leave blank if not registered)<input type="date" id="regDate"></label>
+</div>
+<div class="card">
+<h2>This year so far</h2>
+<div id="dTotals"></div>
+</div>
+<div class="card">
+<h2>HST breakdown</h2>
+<div id="dHst"></div>
+<p class="sub">Estimates at Ontario's 13% HST. Not tax advice, and nothing is filed for you.</p>
+</div>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Money owed to you</h2>
+<div id="dOwed"></div>
+<p class="sub">Unpaid rent, deposits and tickets come from the Rentals and Costs tabs.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Profit per car this year (before depreciation)</h2>
+<div class="scroll"><table id="perCar"></table></div>
+<p class="sub">Rent and extra charges, minus each car's own costs (before HST you can claim back). Costs for the whole fleet are shown on their own line.</p>
+</div>
+</section>
+
+<section id="cars" class="view hide">
+<div class="card">
+<h2>Add a car</h2>
+<form class="add" id="carForm">
+<label>Name<input id="cName" required placeholder="2022 Toyota Corolla"></label>
+<label>Plate<input id="cPlate" placeholder="ABCD 123"></label>
+<label>Date bought<input type="date" id="cBought" required></label>
+<label>Price before HST<input type="number" id="cPrice" min="0" step="0.01" required inputmode="decimal"></label>
+<label>HST paid (0 if bought privately)<input type="number" id="cHst" min="0" step="0.01" inputmode="decimal"></label>
+<label>Insurance renews<input type="date" id="cIns"></label>
+<label>Plate sticker expires<input type="date" id="cPlateExp"></label>
+<label>Depreciation class<select id="cCls"><option value="10">Class 10 (30%)</option><option value="16">Class 16 (40%)</option></select></label>
+<button class="btn" type="submit">Add car</button>
+</form>
+<p class="sub">Leave "HST paid" empty to use 13% of the price. Ask your accountant which class fits: Class 16 is for vehicles used in a daily car-rental business.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Record a sale</h2>
+<form class="add" id="saleForm">
+<label>Car<select id="sCar"></select></label>
+<label>Date sold<input type="date" id="sDate" required></label>
+<label>Sale price before HST<input type="number" id="sPrice" min="0" step="0.01" required inputmode="decimal"></label>
+<button class="btn" type="submit">Save sale</button>
+</form>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Renewals and service</h2>
+<form class="add" id="rnForm">
+<label>Car<select id="rnCar"></select></label>
+<label>Insurance renews<input type="date" id="rnIns"></label>
+<label>Plate sticker expires<input type="date" id="rnPlate"></label>
+<label>Next oil change<input type="date" id="rnOil"></label>
+<button class="btn" type="submit">Save dates</button>
+</form>
+<p class="sub" id="rnMsg" aria-live="polite">The dashboard warns you 30 days before each date.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Your cars</h2>
+<div class="scroll"><table id="carTable"></table></div>
+</div>
+</section>
+
+<section id="rent" class="view hide">
+<div class="card">
+<h2>Add a rental week</h2>
+<form class="add" id="rentForm">
+<label>Week of<input type="date" id="rDate" required></label>
+<label>Car<select id="rCar"></select></label>
+<label>Customer<input id="rDriver" placeholder="Name"></label>
+<label>Rent before HST<input type="number" id="rRent" min="0" step="0.01" required inputmode="decimal"></label>
+<label>Extra charges before HST<input type="number" id="rExtra" min="0" step="0.01" inputmode="decimal" placeholder="Extra kilometres, late fees"></label>
+<button class="btn" type="submit">Add week</button>
+</form>
+<div class="row"><button class="btn ghost" id="copyWeek" type="button">Copy the latest week to the next week</button><span class="sub" id="copyWeekMsg" aria-live="polite"></span></div>
+<p class="sub">FareBooks adds 13% HST to rentals once you're registered or pass $30,000. Enter rent before HST.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Import Turo trips</h2>
+<p class="sub">In Turo, open Business, then Earnings, choose a date range and tap Export. Drop the trip earnings file here. FareBooks Fleet adds each trip to the right car, adds new cars, and records Turo's share of each trip as a cost, so you can claim back the HST on it once you're registered. Trips already imported are skipped.</p>
+<label class="drop" id="tDrop">Choose the Turo earnings file or drop it here<br>CSV · Excel<input type="file" id="tFile" accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></label>
+<div id="tMap" class="hide"></div>
+<p class="sub" id="tMsg" aria-live="polite"></p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Payments and deposits</h2>
+<form class="add" id="payForm">
+<label>Date<input type="date" id="pDate" required></label>
+<label>Customer<input id="pCust" list="custList" required placeholder="Name, as on the rentals"><datalist id="custList"></datalist></label>
+<label>Type<select id="pKind"><option value="rent">Rent payment</option><option value="depIn">Deposit received</option><option value="depOut">Deposit returned</option><option value="depKept">Deposit kept</option></select></label>
+<label>Amount<input type="number" id="pAmt" min="0" step="0.01" required inputmode="decimal"></label>
+<label>Note<input id="pNote" placeholder="Optional"></label>
+<button class="btn" type="submit">Add</button>
+</form>
+<p class="sub">A deposit isn't income while you hold it. Once you're registered for HST, a deposit you keep counts as income with HST included (13/113 of it).</p>
+<div class="scroll"><table id="payTable"></table></div>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Customer balances</h2>
+<div class="scroll"><table id="custTable"></table></div>
+<p class="sub">Charged includes HST on rentals from your HST start date. All years are included.</p>
+</div>
+<div class="card hide" style="margin-top:16px" id="invCard">
+<h2>Make an invoice</h2>
+<form class="add" id="invForm" onsubmit="return false">
+<label>Customer<select id="iCust"></select></label>
+<label>From<input type="date" id="iFrom"></label>
+<label>To<input type="date" id="iTo"></label>
+<button class="btn" type="button" id="invBtn">Download invoice (PDF)</button>
+</form>
+<p class="sub" id="invMsg" aria-live="polite">Uses your business details from the Year-end tab. Invoices with HST show your GST/HST number, so customers can claim it back.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Rentals</h2>
+<div class="scroll"><table id="rentTable"></table></div>
+</div>
+</section>
+
+<section id="exp" class="view hide">
+<div class="card">
+<h2>Add a cost</h2>
+<form class="add" id="expForm">
+<label>Date<input type="date" id="xDate" required></label>
+<label>Car<select id="xCar"></select></label>
+<label>Category<select id="xCat"></select></label>
+<label>Amount paid (HST included)<input type="number" id="xAmt" min="0" step="0.01" required inputmode="decimal"></label>
+<label>Note<input id="xNote" placeholder="Optional"></label>
+<label class="hide" id="scanWrap">Scan a receipt to fill this in <span class="sub" style="font-weight:400">(the photo is sent to Claude to read it)</span><input type="file" id="xScan" accept="image/*" capture="environment"></label>
+<button class="btn" type="submit">Add cost</button>
+</form>
+<p class="sub" id="scanMsg" aria-live="polite"></p>
+<p class="sub">Car insurance, licence plates, loan interest and bank fees have no HST to claim back. Buying a car goes on the Cars tab.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Tickets and tolls</h2>
+<form class="add" id="tixForm">
+<label>Date<input type="date" id="kDate" required></label>
+<label>Car<select id="kCar"></select></label>
+<label>Customer<input id="kCust" list="custList" placeholder="Who had the car"></label>
+<label>Type<select id="kType"><option value="park">Parking ticket</option><option value="toll">407 ETR toll</option><option value="cam">Speed or red-light camera</option><option value="other">Other</option></select></label>
+<label>Amount<input type="number" id="kAmt" min="0" step="0.01" required inputmode="decimal"></label>
+<label>Status<select id="kStatus"><option value="due">Customer to pay</option><option value="paid">Customer paid</option><option value="lost">I covered it</option></select></label>
+<button class="btn" type="submit">Add</button>
+</form>
+<p class="sub" id="tixSum" aria-live="polite"></p>
+<p class="sub">Tracked here so nothing slips; not counted in profit or HST. Charging these back to a customer can count as income with HST, so ask your accountant how to record them.</p>
+<div class="scroll"><table id="tixTable"></table></div>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Costs</h2>
+<div class="scroll"><table id="expTable"></table></div>
+</div>
+</section>
+
+<section id="year" class="view hide">
+<div class="card">
+<h2>Year-end summary for your accountant</h2>
+<pre id="summary"></pre>
+<div class="row"><button class="btn" id="copyBtn" type="button">Copy summary</button><span class="sub" id="copyMsg" aria-live="polite"></span></div>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Your business</h2>
+<form class="add" onsubmit="return false">
+<label>Business name<input id="bName" placeholder="As on invoices"></label>
+<label>GST/HST number<input id="bBn" placeholder="123456789 RT0001"></label>
+<label>Address<input id="bAddr" placeholder="Street, city, postal code"></label>
+</form>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Your HST return, line by line</h2>
+<div class="row"><label style="flex:1">How often you file<select id="fFiling"><option value="annual">Once a year</option><option value="quarterly">Every 3 months</option></select></label><label style="flex:1">Method<select id="fMethod"><option value="regular">Regular</option><option value="quick">Quick Method</option></select></label></div>
+<p class="sub">Your CRA account shows how often you file. Pick the Quick Method only if you've chosen it with the CRA. Corporations may have a different year-end and deadlines.</p>
+<div id="fGuide"></div>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Regular or Quick Method?</h2>
+<div id="fQm"></div>
+</div>
+<div class="card hide" style="margin-top:16px" id="remCard">
+<h2>Reminders</h2>
+<p class="sub">Adds HST deadlines, each car's renewal dates and a weekly reminder to log rentals to your phone's calendar.</p>
+<div class="row"><label>Weekly reminder on<select id="fRemDay"><option value="MO">Monday</option><option value="TU">Tuesday</option><option value="WE">Wednesday</option><option value="TH">Thursday</option><option value="FR">Friday</option><option value="SA">Saturday</option><option value="SU">Sunday</option></select></label><button class="btn" id="icsBtn" type="button">Add to calendar (.ics)</button></div>
+<p class="sub" id="icsMsg" aria-live="polite"></p>
+</div>
+<div class="card hide" style="margin-top:16px" id="dlCard">
+<h2>Download your records</h2>
+<p class="sub">Everything as a spreadsheet for you or your accountant: summary, rentals, costs, cars and profit per car.</p>
+<div class="row"><button class="btn" id="dlXlsx" type="button">Excel workbook (.xlsx)</button></div>
+<p class="sub" id="dlMsg" aria-live="polite"></p>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Try it or start over</h2>
+<div class="row"><button class="btn ghost" id="sampleBtn" type="button">Load sample fleet</button><button class="btn ghost" id="clearBtn" type="button">Clear all data</button></div>
+<p class="sub" id="clearMsg" aria-live="polite"></p>
+</div>
+</section>
+<p class="foot">FareBooks Fleet organises your records and estimates HST. It does not file returns or give tax advice; confirm with the CRA or an accountant. Not affiliated with Turo or the CRA. Everything you enter is saved only in this browser and never sent to FareBooks. It isn't backed up anywhere else, so download your records from the Year-end tab now and then. <a href="https://farebooksapp.github.io/privacy.html#privacy" target="_blank" rel="noopener" style="color:inherit">Privacy policy</a> · <a href="https://farebooksapp.github.io/privacy.html#terms" target="_blank" rel="noopener" style="color:inherit">Terms of use</a></p>
+</main>
+<script>
+// FareBooks shared tax helpers (Ontario, 2026 rates). Sources: CRA 2026 brackets; Finance Canada BPA;
+// ESDC CPP 2026 figures; Ontario 2026 brackets, surtax, low-income reduction, health premium.
+window.FBTax=(()=>{
+const R2=v=>Math.round((v+Number.EPSILON)*100)/100;
+const T={year:2026,
+  fed:[[58523,.14],[117045,.205],[181440,.26],[258482,.29],[Infinity,.33]],
+  fedBpaMax:16452,fedBpaMin:14829,fedBpaFrom:181440,fedBpaTo:258482,
+  on:[[53891,.0505],[107785,.0915],[150000,.1116],[220000,.1216],[Infinity,.1316]],
+  onBpa:12989,onSur1:[5818,.20],onSur2:[7446,.36],onReduction:300,
+  ybe:3500,ympe:74600,yampe:85000,cppSe:.119,cppSeBase:.099,cppEmp:.0595,cpp2Se:.08,cpp2Emp:.04};
+const brackets=(inc,b)=>{let t=0,lo=0;for(const [hi,r] of b){if(inc<=lo)break;t+=(Math.min(inc,hi)-lo)*r;lo=hi;}return t;};
+const ohp=ti=>ti<=20000?0:ti<=36000?Math.min(300,.06*(ti-20000)):ti<=48000?Math.min(450,300+.06*(ti-36000)):ti<=72000?Math.min(600,450+.25*(ti-48000)):ti<=200000?Math.min(750,600+.25*(ti-72000)):Math.min(900,750+.25*(ti-200000));
+// Income tax + CPP for an Ontario resident with employment income E (CPP already taken off by the employer)
+// and self-employment net income S. Returns the full breakdown.
+function personal(E,S){
+  E=Math.max(0,+E||0);S=Math.max(0,+S||0);
+  const pEmp=Math.max(0,Math.min(E,T.ympe)-T.ybe),pTot=Math.max(0,Math.min(E+S,T.ympe)-T.ybe),pSe=pTot-pEmp;
+  const qEmp=Math.max(0,Math.min(E,T.yampe)-T.ympe),qTot=Math.max(0,Math.min(E+S,T.yampe)-T.ympe),qSe=qTot-qEmp;
+  const cppSe=pSe*T.cppSe,cpp2Se=qSe*T.cpp2Se;
+  // deductions: employment enhanced (1%) + CPP2 employee half; self-employed: employer half + employee enhanced (1%) + all CPP2
+  const dedEmp=pEmp*.01+qEmp*T.cpp2Emp,dedSe=pSe*(T.cppSe/2+.01)+cpp2Se;
+  const taxable=Math.max(0,E+S-dedEmp-dedSe);
+  const baseCredit=pEmp*(T.cppEmp-.01)+pSe*(T.cppSeBase/2); // base employee portions (4.95%)
+  const bpa=taxable<=T.fedBpaFrom?T.fedBpaMax:taxable>=T.fedBpaTo?T.fedBpaMin:T.fedBpaMax-(T.fedBpaMax-T.fedBpaMin)*(taxable-T.fedBpaFrom)/(T.fedBpaTo-T.fedBpaFrom);
+  const fed=Math.max(0,brackets(taxable,T.fed)-.14*(bpa+baseCredit));
+  const on0=Math.max(0,brackets(taxable,T.on)-.0505*(T.onBpa+baseCredit));
+  const sur=T.onSur1[1]*Math.max(0,on0-T.onSur1[0])+T.onSur2[1]*Math.max(0,on0-T.onSur2[0]);
+  const on1=on0+sur,red=Math.min(on1,Math.max(0,2*T.onReduction-on1)),on2=on1-red,prem=ohp(taxable);
+  return{taxable,cppSe,cpp2Se,cpp:cppSe+cpp2Se,fed,on:on2+prem,onTax:on2,ohp:prem,total:cppSe+cpp2Se+fed+on2+prem};
+}
+// What the business adds: tax and CPP with the business minus tax without it.
+function setAside(S,E){
+  const a=personal(E,S),b=personal(E,0);
+  const cpp=R2(a.cpp),tax=R2((a.fed+a.on)-(b.fed+b.on));
+  return{cpp,tax,total:R2(cpp+tax),detail:a};
+}
+// GST/HST return lines. Regular: 101 sales before HST, 105 HST charged, 108 ITCs, 109 net.
+// Quick Method (Ontario services 8.8%): 101 = eligible sales incl. HST; 105 = 8.8% x 101 - 1% credit on the
+// first $30,000 in the fiscal year (+ HST on capital property sold, as an adjustment); 108 = ITCs on capital property.
+function quick(inclSales,creditUsedBefore,capSaleHst,capItc){
+  const room=Math.max(0,30000-creditUsedBefore),credit=R2(Math.min(inclSales,room)*.01);
+  const l105=R2(R2(inclSales*.088)-credit+(capSaleHst||0)),l108=R2(capItc||0);
+  return{l101:R2(inclSales),l105,l108,l109:R2(l105-l108),credit,used:Math.min(inclSales,room)};
+}
+// .ics calendar file
+function ics(events){
+  const pad=n=>String(n).padStart(2,'0'),now=new Date(),stamp=`${now.getUTCFullYear()}${pad(now.getUTCMonth()+1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
+  const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  const fold=l=>{const out=[];let s=l;while(s.length>74){out.push(s.slice(0,74));s=' '+s.slice(74);}out.push(s);return out.join('\r\n');};
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//FareBooks//Reminders//EN','CALSCALE:GREGORIAN'];
+  events.forEach((e,i)=>{
+    L.push('BEGIN:VEVENT',`UID:fb-${stamp}-${i}@farebooks`,`DTSTAMP:${stamp}`);
+    if(e.time)L.push(`DTSTART:${e.date.replace(/-/g,'')}T${e.time.replace(':','')}00`,`DURATION:PT15M`);
+    else{const d=new Date(e.date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);L.push(`DTSTART;VALUE=DATE:${e.date.replace(/-/g,'')}`,`DTEND;VALUE=DATE:${d.toISOString().slice(0,10).replace(/-/g,'')}`);}
+    if(e.rrule)L.push('RRULE:'+e.rrule);
+    L.push(fold('SUMMARY:'+esc(e.title)));if(e.note)L.push(fold('DESCRIPTION:'+esc(e.note)));
+    L.push('BEGIN:VALARM','ACTION:DISPLAY',fold('DESCRIPTION:'+esc(e.title)),`TRIGGER:${e.time?'-PT0M':'-P7D'}`,'END:VALARM','END:VEVENT');});
+  L.push('END:VCALENDAR');return L.join('\r\n')+'\r\n';
+}
+// Receipt reading with Claude (needs the page's "sample" capability). Returns {date, amount, merchant} or throws.
+async function readReceipt(file){
+  const sample=window.claude&&window.claude.use?await window.claude.use('sample'):null;
+  if(!sample)throw Object.assign(new Error('unavailable'),{code:'unavailable'});
+  const lim=sample.limits?await sample.limits():{images:true};if(!lim.images)throw Object.assign(new Error('unavailable'),{code:'unavailable'});
+  const blob=await shrink(file);
+  const prompt='You read Canadian store receipts. Look at the receipt image and reply with JSON only, no other text: {"date":"YYYY-MM-DD or null","total":number or null,"hst":number or null,"merchant":"short store name or null"}. total = the final amount paid including tax. hst = the HST/GST amount shown, if any. Use null when you cannot read a value clearly. Do not guess.';
+  const v=await sample.json(prompt,{images:[blob],modelTier:'default'});
+  const out={date:null,amount:null,hst:null,merchant:null};
+  if(v&&typeof v==='object'){
+    if(typeof v.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(v.date)&&!isNaN(new Date(v.date+'T12:00:00')))out.date=v.date;
+    const n=x=>typeof x==='number'&&isFinite(x)&&x>=0&&x<100000?R2(x):typeof x==='string'&&/^\$?\d+(\.\d+)?$/.test(x.trim())?R2(parseFloat(x.replace('$',''))):null;
+    out.amount=n(v.total);out.hst=n(v.hst);
+    if(typeof v.merchant==='string')out.merchant=v.merchant.slice(0,60);
+  }
+  return out;
+}
+async function shrink(file){
+  try{const bmp=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(ok=>c.toBlob(b=>ok(b||file),'image/jpeg',.85));}catch(e){return file;}
+}
+return{T,personal,setAside,quick,ics,readReceipt,ohp,brackets,R2};
+})();
+</script>
+<script>
+{
+const RATE=.13,LIMIT=30000,KEY='farebooks-fleet';
+// [category, has HST that can be claimed back]
+const CATS=[['Repairs and maintenance',1],['Tires',1],['Cleaning and car washes',1],['Gas',1],['Insurance',0],['Licence plates and registration',0],['Car loan interest',0],['GPS trackers and dash cams',1],['Advertising',1],['Phone and software',1],['Accounting and legal fees',1],['Bank fees',0],['Turo and platform fees',1],['Other (with HST)',1],['Other (no HST)',0]];
+const r2=v=>Math.round((v+Number.EPSILON)*100)/100;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt2=n=>(n||0).toLocaleString('en-CA',{style:'currency',currency:'CAD'});
+const today=new Date();
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+const longDate=s=>s?new Date(s+'T12:00:00').toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'}):'';
+const blank=()=>({year:today.getFullYear(),regDate:'',setAside:0,cars:[],rent:[],exp:[]});
+let S=blank();
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(blank(),JSON.parse(raw));}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const num=v=>{const n=parseFloat(v);return isFinite(n)&&n>0?r2(n):0;};
+const carName=id=>id==='fleet'?'Whole fleet':(S.cars.find(c=>c.id===id)||{name:'(deleted car)'}).name;
+const catHst=n=>(CATS.find(c=>c[0]===n)||[n,0])[1];
+
+const qOf=s=>{const y=+String(s).slice(0,4),m=+String(s).slice(5,7);return y*4+Math.floor((m-1)/3);};
+const qName=k=>`${['Jan–Mar','Apr–Jun','Jul–Sep','Oct–Dec'][k%4]} ${Math.floor(k/4)}`;
+// CRA small supplier tests on taxable rentals (all years). Each rental week is one supply.
+// (1) Over $30,000 in one calendar quarter: HST on the rental that went over and every one after.
+// (2) Over $30,000 in four (or fewer) consecutive quarters: status ends at the end of the month after that
+//     quarter, HST on rentals from the first day of the next month. Car sales (capital property) don't count.
+function smallSupplier(list){
+  const qTot={};let one=null,four=null;
+  if(!list.length)return{start:null,qTot};
+  const q0=qOf(list[0].date),q1=qOf(list[list.length-1].date);
+  for(let q=q0;q<=q1;q++){
+    let run=0;
+    if(!one)for(let i=0;i<list.length;i++){const e=list[i];if(qOf(e.date)!==q)continue;run+=e.v;
+      if(run>LIMIT){one={type:'quarter',date:e.date,idx:i,q};break;}}
+    qTot[q]=list.filter(e=>qOf(e.date)===q).reduce((a,e)=>a+e.v,0);
+    if(!four){let w=0;for(let k=q-3;k<=q;k++)w+=qTot[k]||0;
+      if(w>LIMIT){const y=Math.floor(q/4),endM=(q%4)*3+3;four={type:'four',date:new Date(Date.UTC(y,endM+1,1)).toISOString().slice(0,10),q};}}
+    if(one&&four)break;
+  }
+  const start=one&&(!four||one.date<four.date)?one:four;
+  return{start,qTot};
+}
+function calc(){
+  const Y=String(S.year),inY=d=>String(d).startsWith(Y);
+  // every rental, oldest first (entry order breaks ties)
+  const list=S.rent.map((e,i)=>({...e,i,v:r2((+e.rent||0)+(+e.extra||0))})).concat((S.pay||[]).filter(d=>d.kind==='depKept').map((d,j)=>({id:d.id,date:d.date,i:1e6+j,v:r2(+d.amt||0)}))).sort((a,b)=>a.date.localeCompare(b.date)||a.i-b.i);
+  const sup=smallSupplier(list);
+  const reg=S.regDate||'';
+  const supDate=sup.start?sup.start.date:'';
+  const hstStart=[reg,supDate].filter(Boolean).sort()[0]||'';
+  const taxable=new Set();
+  list.forEach((e,idx)=>{
+    let t=!!reg&&e.date>=reg;
+    if(sup.start){if(sup.start.type==='quarter'?idx>=sup.start.idx:e.date>=sup.start.date)t=true;}
+    if(t)taxable.add(e.id);});
+  const R=S.rent.filter(e=>inY(e.date));
+  let rentInc=0,extraInc=0,hstRent=0,taxedRent=0;const perCar={};
+  const pc=id=>(perCar[id]=perCar[id]||{inc:0,cost:0,weeks:0});
+  for(const e of R){const v=r2((+e.rent||0)+(+e.extra||0));rentInc+=+e.rent||0;extraInc+=+e.extra||0;
+    const p=pc(e.car);p.inc+=v;p.weeks++;
+    if(taxable.has(e.id)){hstRent+=r2(v*RATE);taxedRent+=v;}}
+  rentInc=r2(rentInc);extraInc=r2(extraInc);hstRent=r2(hstRent);taxedRent=r2(taxedRent);
+  let depInc=0,hstDep=0;
+  for(const d of (S.pay||[]).filter(d=>d.kind==='depKept'&&inY(d.date))){const h=taxable.has(d.id)?r2(d.amt*13/113):0;hstDep+=h;depInc+=r2(d.amt-h);}
+  depInc=r2(depInc);hstDep=r2(hstDep);
+  const income=r2(rentInc+extraInc+depInc);
+  // costs
+  let itcCosts=0,costs=0,paid=0;const byCat={};
+  const expRows=S.exp.filter(x=>inY(x.date)).map(x=>{const itc=catHst(x.cat)&&hstStart&&x.date>=hstStart?r2(x.amt*13/113):0;const ded=r2(x.amt-itc);return{...x,itc,ded};});
+  for(const x of expRows){itcCosts+=x.itc;costs+=x.ded;paid+=x.amt;byCat[x.cat]=(byCat[x.cat]||0)+x.ded;pc(x.car).cost+=x.ded;}
+  itcCosts=r2(itcCosts);costs=r2(costs);paid=r2(paid);
+  // cars
+  const carRows=S.cars.map(c=>{const hst=+c.hst||0;const claim=!!hstStart&&c.bought>=hstStart&&hst>0;
+    const saleHst=c.soldDate&&hstStart&&c.soldDate>=hstStart?r2((+c.soldPrice||0)*RATE):0;
+    return{...c,hst,claim,itc:claim?r2(hst):0,capCost:r2((+c.price||0)+(claim?0:hst)),saleHst};});
+  let itcCars=0,hstSales=0;
+  for(const c of carRows){if(inY(c.bought))itcCars+=c.itc;if(c.soldDate&&inY(c.soldDate))hstSales+=c.saleHst;}
+  itcCars=r2(itcCars);hstSales=r2(hstSales);
+  const collected=r2(hstRent+hstDep+hstSales),itc=r2(itcCosts+itcCars),net=r2(collected-itc);
+  const profit=r2(income-costs);
+  for(const k in perCar){perCar[k].inc=r2(perCar[k].inc);perCar[k].cost=r2(perCar[k].cost);perCar[k].profit=r2(perCar[k].inc-perCar[k].cost);}
+  const before=carRows.filter(c=>c.hst>0&&!c.claim&&c.bought<=`${Y}-12-31`);
+  return{sup,reg,hstStart,taxable,rentInc,extraInc,depInc,hstDep,income,hstRent,taxedRent,itcCosts,costs,paid,byCat,expRows,carRows,itcCars,hstSales,collected,itc,net,profit,perCar,before,rentals:R.length};
+}
+
+// ---------- form setup
+const yrs=new Set([today.getFullYear()-1,today.getFullYear(),today.getFullYear()+1,+S.year]);
+$('yearSel').innerHTML=[...yrs].sort().map(y=>`<option${y==S.year?' selected':''}>${y}</option>`).join('');
+$('xCat').innerHTML=CATS.map(c=>`<option>${esc(c[0])}</option>`).join('');
+for(const id of ['rDate','xDate','cBought','sDate','pDate','kDate','iTo'])$(id).value=iso(today);
+$('iFrom').value=iso(new Date(today.getFullYear(),today.getMonth(),1));
+$('yearSel').addEventListener('change',()=>{S.year=+$('yearSel').value;save();render();});
+$('setAside').addEventListener('input',()=>{S.setAside=num($('setAside').value);save();render(true);});
+$('regDate').addEventListener('change',()=>{S.regDate=$('regDate').value||'';save();render();});
+
+const SHOW={pay:false,rent:false};
+document.addEventListener('click',e=>{const b=e.target.closest('button.more');if(!b)return;SHOW[b.dataset.m]=!SHOW[b.dataset.m];render();});
+function carOptions(withFleet){return (withFleet?'<option value="fleet">Whole fleet</option>':'')+S.cars.filter(c=>!c.soldDate||withFleet).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.plate?' ('+esc(c.plate)+')':''}</option>`).join('');}
+
+function render(keepInputs){
+  const c=calc(),Y=S.year;
+  if(!keepInputs){$('setAside').value=S.setAside||'';}
+  $('regDate').value=S.regDate||'';
+  // selects (keep the current choice)
+  for(const [id,f] of [['rCar',0],['sCar',0],['xCar',1]]){const v=$(id).value;$(id).innerHTML=carOptions(f)||'<option value="">Add a car first</option>';if([...$(id).options].some(o=>o.value===v))$(id).value=v;}
+  // headline
+  const refund=c.net<0;
+  $('dNetTitle').textContent=refund?`Estimated HST refund for ${Y}`:`Estimated HST to send the CRA for ${Y}`;
+  $('dNet').textContent=fmt2(Math.abs(c.net));$('dNet').classList.toggle('ok',refund||c.net===0);
+  const need=Math.max(0,c.net),sa=+S.setAside||0;
+  $('dMeter').style.width=(need>0?Math.min(100,sa/need*100):100)+'%';
+  $('dSaved').textContent=refund?'More HST came back on costs and cars than you charged. A refund comes after you file.':need>0?`${fmt2(sa)} set aside. ${fmt2(Math.max(0,need-sa))} still to set aside. Yearly filers pay by April 30, ${Y+1}.`:'Nothing to send yet.';
+  // status
+  const qNow=qOf(iso(today)),qt=c.sup.qTot;let last4=0;for(let k=qNow-3;k<=qNow;k++)last4+=qt[k]||0;
+  let st;
+  if(c.hstStart){st=`<p class="alert ok">You charge 13% HST on rentals from <b>${esc(longDate(c.hstStart))}</b>${c.reg&&c.reg===c.hstStart?' (your registration date)':c.sup.start&&c.sup.start.type==='quarter'?' (you passed $30,000 in one quarter, '+esc(qName(c.sup.start.q))+')':' (you passed $30,000 over four quarters, to '+esc(qName(c.sup.start.q))+')'}.</p>`;
+    if(!c.reg)st+=`<p class="alert">Register for GST/HST within 29 days of passing $30,000 if you haven't, then enter the date below.</p>`;}
+  else st=`<p class="alert ok">No HST to charge yet. You must register and charge HST once rentals pass $30,000 in one quarter or over four quarters in a row.</p><div class="kv"><span>This quarter so far</span><span>${fmt2(qt[qNow]||0)}</span></div><div class="kv"><span>Last four quarters</span><span>${fmt2(last4)}</span></div><div class="kv"><span>About this much to go</span><span>${fmt2(Math.max(0,Math.min(LIMIT-(qt[qNow]||0),LIMIT-last4)))}</span></div>`;
+  $('dStatus').innerHTML=st;
+  const kv=r=>r.map(x=>`<div class="kv"><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('');
+  $('dTotals').innerHTML=kv([['Rent (before HST)',fmt2(c.rentInc)],['Extra charges',fmt2(c.extraInc)]].concat(c.depInc?[['Deposits kept (before HST)',fmt2(c.depInc)]]:[]).concat([['Total income',fmt2(c.income)],['Costs (after HST claimed back)','−'+fmt2(c.costs)],['Profit before depreciation',fmt2(c.profit)],['Rental weeks entered',String(c.rentals)]]));
+  $('dHst').innerHTML=kv([['HST charged on rentals',fmt2(c.hstRent)]].concat(c.hstDep?[['HST in deposits kept',fmt2(c.hstDep)]]:[]).concat([['HST charged on cars sold',fmt2(c.hstSales)],['HST back on costs (ITCs)','−'+fmt2(c.itcCosts)],['HST back on cars bought (ITCs)','−'+fmt2(c.itcCars)],[refund?'Estimated refund':'Estimated net HST',fmt2(Math.abs(c.net))]]));
+  // alerts
+  const al=extraAlerts();
+  if(c.before.length)al.push(`${c.before.length===1?'1 car was':c.before.length+' cars were'} bought before your HST start date (${c.before.map(x=>x.name).join(', ')}). You may still be able to claim some of that HST once registered: ask your accountant.`);
+  if(!S.cars.length)al.push('Start on the Cars tab: add each car, then log rental weeks.');
+  $('alerts').innerHTML=al.map(a=>`<p class="alert">${esc(a)}</p>`).join('');
+  // per car
+  const ids=[...S.cars.map(x=>x.id),'fleet'].filter(id=>c.perCar[id]);
+  for(const id in c.perCar)if(!ids.includes(id))ids.push(id);
+  $('perCar').innerHTML=ids.length?`<thead><tr><th>Car</th><th class="n">Weeks</th><th class="n">Rented</th><th class="n">Income</th><th class="n">Costs</th><th class="n">Profit</th></tr></thead><tbody>${ids.map(id=>{const p=c.perCar[id];const u=S.cars.find(x=>x.id===id)?usage(S.cars.find(x=>x.id===id)):null;return`<tr><td>${esc(carName(id))}</td><td class="n">${p.weeks||'–'}</td><td class="n">${u&&u.weeks>0?Math.round(u.pct*100)+'%':'–'}</td><td class="n">${fmt2(p.inc)}</td><td class="n">${fmt2(p.cost)}</td><td class="n">${fmt2(p.profit)}</td></tr>`;}).join('')}<tr><td><b>Total</b></td><td class="n"><b>${c.rentals}</b></td><td></td><td class="n"><b>${fmt2(c.income)}</b></td><td class="n"><b>${fmt2(c.costs)}</b></td><td class="n"><b>${fmt2(c.profit)}</b></td></tr></tbody>`:'<tr><td class="empty">No rentals or costs this year yet.</td></tr>';
+  // tables
+  const sorted=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date));
+  $('carTable').innerHTML=c.carRows.length?`<thead><tr><th>Car</th><th>Bought</th><th class="n">Price</th><th class="n">HST paid</th><th>HST back?</th><th>Class</th><th>Renewals</th><th class="n">Rented</th><th>Sold</th><th></th></tr></thead><tbody>${c.carRows.map(x=>`<tr><td>${esc(x.name)}${x.plate?' <span class="sub">'+esc(x.plate)+'</span>':''}</td><td>${esc(x.bought)}</td><td class="n">${fmt2(x.price)}</td><td class="n">${fmt2(x.hst)}</td><td>${x.claim?'Yes':x.hst>0?'Not yet registered':'No HST paid'}</td><td>${esc(x.cls)}</td><td class="sub">${[x.insExp?'Insurance '+esc(x.insExp):'',x.plateExp?'Plate '+esc(x.plateExp):'',x.oilDue?'Oil '+esc(x.oilDue):''].filter(Boolean).join('<br>')||'–'}</td><td class="n">${(u=>u.weeks>0?Math.round(u.pct*100)+'%':'–')(usage(x))}</td><td>${x.soldDate?esc(x.soldDate)+' · '+fmt2(x.soldPrice):'–'}</td><td><button class="del" data-k="cars" data-id="${esc(x.id)}" aria-label="Delete car">×</button></td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No cars yet.</td></tr>';
+  $('rentTable').innerHTML=S.rent.length?`<thead><tr><th>Week of</th><th>Car</th><th>Customer</th><th class="n">Rent</th><th class="n">Extra</th><th class="n">HST</th><th></th></tr></thead><tbody>${sorted(S.rent).slice(0,SHOW.rent?1e9:15).map(e=>{const v=r2((+e.rent||0)+(+e.extra||0));return`<tr><td>${esc(e.date)}</td><td>${esc(carName(e.car))}</td><td>${esc(e.driver||'')}</td><td class="n">${fmt2(e.rent)}</td><td class="n">${fmt2(e.extra||0)}</td><td class="n">${c.taxable.has(e.id)?fmt2(r2(v*RATE)):'–'}</td><td><button class="del" data-k="rent" data-id="${esc(e.id)}" aria-label="Delete">×</button></td></tr>`;}).join('')}${S.rent.length>15?`<tr><td colspan="7"><button class="btn ghost small more" type="button" data-m="rent">${SHOW.rent?'Show the latest 15':'Show all '+S.rent.length}</button></td></tr>`:''}</tbody>`:'<tr><td class="empty">No rentals yet.</td></tr>';
+  $('expTable').innerHTML=S.exp.length?`<thead><tr><th>Date</th><th>Car</th><th>Category</th><th class="n">Paid</th><th>Note</th><th></th></tr></thead><tbody>${sorted(S.exp).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(carName(x.car))}</td><td>${esc(x.cat)}</td><td class="n">${fmt2(x.amt)}</td><td>${esc(x.note||'')}</td><td><button class="del" data-k="exp" data-id="${esc(x.id)}" aria-label="Delete">×</button></td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No costs yet.</td></tr>';
+  $('summary').textContent=summaryText(c);
+  renderExtra(c);
+}
+const P=(l,v)=>`  ${(l+':').padEnd(36)}${v}`;
+function summaryText(c){
+  const Y=S.year,L=[`FAREBOOKS FLEET YEAR-END SUMMARY ${Y} (estimate, prepared by the owner)`,``,`INCOME`,P('Rent (before HST)',fmt2(c.rentInc)),P('Extra charges (before HST)',fmt2(c.extraInc))].concat(c.depInc?[P('Deposits kept (before HST)',fmt2(c.depInc))]:[]).concat([P('Total income',fmt2(c.income)),``,`COSTS (after HST claimed back)`]);
+  for(const [k,v] of Object.entries(c.byCat))L.push(P(k,fmt2(v)));
+  L.push(P('Total costs',fmt2(c.costs)),``,`PROFIT BEFORE DEPRECIATION`,P('Income minus costs',fmt2(c.profit)),``,`PROFIT PER CAR`);
+  for(const x of S.cars){const p=c.perCar[x.id];if(p)L.push(P(x.name,fmt2(p.profit)));}
+  if(c.perCar.fleet)L.push(P('Whole-fleet costs',fmt2(c.perCar.fleet.profit)));
+  L.push(``,`CARS FOR THE CAPITAL COST ALLOWANCE (DEPRECIATION) SCHEDULE`);
+  for(const x of c.carRows){L.push(`  ${x.name}${x.plate?' ('+x.plate+')':''}: Class ${x.cls}, bought ${x.bought}, capital cost ${fmt2(x.capCost)}${x.claim?' (HST claimed back)':x.hst>0?' (includes HST not claimed)':''}${x.soldDate?', sold '+x.soldDate+' for '+fmt2(x.soldPrice):''}`);}
+  if(!c.carRows.length)L.push('  No cars entered.');
+  L.push(`  Rental cars are not "passenger vehicles", so the $39,000 cost limit and the loan`,`  interest limit for passenger vehicles don't apply. Your accountant works out CCA.`,``,`GST/HST (Ontario 13%)`);
+  L.push(P('HST start date',c.hstStart?c.hstStart:'Not registered (under $30,000)'),P('HST charged on rentals',fmt2(c.hstRent)),P('HST in deposits kept',fmt2(c.hstDep)),P('HST charged on cars sold',fmt2(c.hstSales)),P('Input tax credits on costs',fmt2(c.itcCosts)),P('Input tax credits on cars bought',fmt2(c.itcCars)),P(c.net<0?'Estimated refund':'Estimated net HST',fmt2(Math.abs(c.net))),P('Set aside so far',fmt2(+S.setAside||0)));
+  if(c.hstStart){L.push(``,`GST/HST RETURN LINES (${S.method==='quick'?'Quick Method':'regular method'}, ${S.filing==='quarterly'?'quarterly':'yearly'} filer)`);for(const pd of periods(c)){const v=S.method==='quick'?pd.quick:pd;L.push(`  ${pd.name}: line 101 ${fmt2(v.l101)} · line 105 ${fmt2(v.l105)} · line 108 ${fmt2(v.l108)} · line 109 ${fmt2(v.l109)}`);}}
+  L.push(``,`Yearly filers: payment due April 30, ${Y+1}; return due June 15, ${Y+1} (sole proprietors).`,`Corporations have different deadlines. Figures are estimates for the accountant to review.`);
+  return L.join('\n');
+}
+function add(k,obj){S[k].push(Object.assign({id:uid()},obj));save();render();}
+$('carForm').addEventListener('submit',e=>{e.preventDefault();const price=num($('cPrice').value);const h=$('cHst').value;
+  add('cars',{name:$('cName').value.trim(),plate:$('cPlate').value.trim(),bought:$('cBought').value,price,hst:h===''?r2(price*RATE):num(h),cls:$('cCls').value,soldDate:'',soldPrice:0,insExp:$('cIns').value||'',plateExp:$('cPlateExp').value||'',oilDue:''});
+  for(const id of ['cName','cPlate','cPrice','cHst','cIns','cPlateExp'])$(id).value='';});
+$('saleForm').addEventListener('submit',e=>{e.preventDefault();const car=S.cars.find(x=>x.id===$('sCar').value);if(!car)return;
+  car.soldDate=$('sDate').value;car.soldPrice=num($('sPrice').value);$('sPrice').value='';save();render();});
+$('rentForm').addEventListener('submit',e=>{e.preventDefault();if(!$('rCar').value)return;
+  add('rent',{date:$('rDate').value,car:$('rCar').value,driver:$('rDriver').value.trim(),rent:num($('rRent').value),extra:num($('rExtra').value)});
+  for(const id of ['rDriver','rRent','rExtra'])$(id).value='';});
+$('expForm').addEventListener('submit',e=>{e.preventDefault();
+  add('exp',{date:$('xDate').value,car:$('xCar').value||'fleet',cat:$('xCat').value,amt:num($('xAmt').value),note:$('xNote').value.trim()});
+  for(const id of ['xAmt','xNote'])$(id).value='';});
+$('copyWeek').addEventListener('click',()=>{
+  if(!S.rent.length){$('copyWeekMsg').textContent='Add a rental week first.';return;}
+  const last=S.rent.filter(e=>e.src!=='turo').reduce((a,e)=>e.date>a?e.date:a,''),next=addDays(last,7);
+  const src=S.rent.filter(e=>e.date===last&&e.src!=='turo'),have=new Set(S.rent.filter(e=>e.date===next).map(e=>e.car));
+  const sold=id=>{const c=S.cars.find(x=>x.id===id);return c&&c.soldDate&&c.soldDate<=next;};
+  let n=0;for(const e of src){if(have.has(e.car)||sold(e.car))continue;S.rent.push({id:uid(),date:next,car:e.car,driver:e.driver,rent:e.rent,extra:0});n++;}
+  save();render();$('copyWeekMsg').textContent=n?`Copied ${n} rental${n>1?'s':''} to the week of ${next}. Change any that were different.`:'Nothing to copy: that week is already filled in.';});
+
+// ---------- Turo trip earnings import ----------
+function tParse(text,d){const rows=[];let row=[],f='',q=false;text=text.replace(/^﻿/,'');
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=ch;}
+    else if(ch==='"')q=true;else if(ch===d){row.push(f);f='';}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';}else f+=ch;}
+  if(f!==''||row.length){row.push(f);rows.push(row);}
+  return rows.map(r=>r.map(c=>String(c==null?'':c).trim())).filter(r=>r.some(c=>c!==''));}
+const tMoney=v=>{let s=String(v??'').trim();if(!s)return 0;const neg=/^\(.*\)$/.test(s)||/^-|^\$?-|−/.test(s);s=s.replace(/[^\d.]/g,'');const n=parseFloat(s);return isFinite(n)?(neg?-n:n):0;};
+const T_MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function tDate(v,dmy){const s=String(v||'').trim();let m;
+  if(m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))return iso(new Date(+m[1],+m[2]-1,+m[3]));
+  if(m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;const a=+m[1],b=+m[2];return iso(dmy?new Date(y,b-1,a):new Date(y,a-1,b));}
+  if(m=s.match(/([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})/)){const k=m[1].slice(0,3).toLowerCase();if(k in T_MON)return iso(new Date(+m[3],T_MON[k],+m[2]));}
+  if(m=s.match(/(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})/)){const k=m[2].slice(0,3).toLowerCase();if(k in T_MON)return iso(new Date(+m[3],T_MON[k],+m[1]));}
+  return '';}
+// which column is which; the person can change any of them before importing
+const T_FIELDS=[['res','Reservation ID',/^reservation( id)?$|reservation id|^trip id$|confirmation/],['vehicle','Vehicle',/^vehicle$|^vehicle name$|^car$|^listing$/],['end','Trip end',/^trip end|^end( date)?$|return date|end date/],['start','Trip start',/^trip start|^start( date)?$|start date|pickup date/],['status','Trip status',/status/],['guest','Guest',/^guest( name)?$|renter/],['price','Trip price (before HST)',/^trip price$|^trip price|^gross|^rental (price|revenue)$/],['earn','Your earnings',/^total earnings$|total earnings|^earnings$|host earnings|your earnings|^payout amount$/]];
+const T_EXTRA=/boost|cancell?ation fee|delivery|excess distance|additional usage|late (fee|return)|cleaning|smoking|improper return|^gas|fuel|ev charg|extras?$|discount|early.?bird/;
+const T_NOT=/tax|toll|ticket|turo|host promo|reimburse|protection|total|earnings|payout|id$/;
+let TU=null;
+function tTable(rows){for(let i=0;i<Math.min(rows.length-1,15);i++){const h=rows[i].map(x=>String(x).toLowerCase().trim());
+  const map={};for(const [k,,re] of T_FIELDS){map[k]=h.findIndex(x=>re.test(x)&&!(k==='vehicle'&&/id/.test(x)));}
+  if(map.vehicle<0||(map.price<0&&map.earn<0)||(map.end<0&&map.start<0))continue;
+  const used=new Set(Object.values(map));const extras=h.map((x,j)=>j).filter(j=>!used.has(j)&&T_EXTRA.test(h[j])&&!T_NOT.test(h[j]));
+  return{h:rows[i],body:rows.slice(i+1),map,extras};}return null;}
+function tCarKey(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+function tFindCar(v){const k=tCarKey(v);if(!k)return null;return S.cars.find(c=>{const n=tCarKey(c.name),p=tCarKey(c.plate);return n===k||(p&&k.includes(p))||(n.length>5&&k.includes(n));})||null;}
+function tPlan(){const t=TU,m=t.map,dmy=t.body.some(r=>{const x=String(r[m.end>=0?m.end:m.start]||'').match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.]/);return x&&+x[1]>12;});
+  const have=new Set(S.rent.filter(e=>e.res).map(e=>e.res));const trips=[];let skip=0,dup=0;
+  for(const r of t.body){const veh=String(r[m.vehicle]||'').trim();const st=m.status>=0?String(r[m.status]||'').toLowerCase():'';
+    const cancelled=/cancel/.test(st);let date=tDate(r[!cancelled&&m.end>=0?m.end:(m.start>=0?m.start:m.end)],dmy);
+    let price=m.price>=0?tMoney(r[m.price]):0;const ex=t.extras.map(j=>{const v=tMoney(r[j]);return /discount|early.?bird/.test(String(t.h[j]).toLowerCase())?-Math.abs(v):v;});
+    const extra=r2(ex.reduce((a,b)=>a+b,0));const earn=m.earn>=0?tMoney(r[m.earn]):0;
+    if(m.price<0)price=earn;
+    const gross=r2(price+extra);
+    if(!veh||!date||(gross<=0&&earn<=0)){skip++;continue;}
+    const res=m.res>=0?String(r[m.res]||'').trim():'';
+    if(res&&have.has(res)){dup++;continue;}
+    let days=0;if(m.start>=0&&m.end>=0){const a=tDate(r[m.start],dmy),b=tDate(r[m.end],dmy);if(a&&b)days=Math.max(1,Math.round((new Date(b)-new Date(a))/864e5));}
+    trips.push({veh,date,res,rent:r2(Math.max(0,price)),extra:r2(Math.max(0,gross-Math.max(0,price))),gross,earn,fee:m.price>=0&&m.earn>=0?r2(Math.max(0,gross-earn)):0,guest:m.guest>=0?String(r[m.guest]||'').trim():'',days});}
+  return{trips,skip,dup};}
+function tShow(){const t=TU;const opts=sel=>`<option value="-1">(none)</option>`+t.h.map((x,j)=>`<option value="${j}"${j===sel?' selected':''}>${esc(x)}</option>`).join('');
+  const P=tPlan();const cars=new Set(P.trips.map(x=>x.veh));const newCars=[...cars].filter(v=>!tFindCar(v));
+  const tot=k=>fmt2(r2(P.trips.reduce((a,x)=>a+x[k],0)));
+  $('tMap').innerHTML=`<p class="sub">Check that each column is right, then import. Extra charges counted: ${t.extras.length?t.extras.map(j=>esc(t.h[j])).join(', '):'none found'} (discounts are taken off).</p><div class="add">${T_FIELDS.map(([k,lab])=>`<label>${lab}<select data-tk="${k}">${opts(t.map[k])}</select></label>`).join('')}</div>`
+    +kvh([['Trips to add',String(P.trips.length)],['Cars it found',`${cars.size}${newCars.length?` (${newCars.length} new)`:''}`],['Trip prices and extras (before HST)',tot('gross')],['Your earnings from Turo',tot('earn')],["Turo's share, recorded as a cost",tot('fee')]].concat(P.dup?[['Already imported (skipped)',String(P.dup)]]:[]).concat(P.skip?[['Rows skipped (no car, date or amount)',String(P.skip)]]:[]))
+    +`<p class="sub">Turo doesn't add HST to your trip prices. Once you're registered, Fleet shows 13% HST on Turo trips like any rental; ask your accountant whether to treat your Turo prices as already including HST.</p><div class="row"><button class="btn" type="button" id="tGo"${P.trips.length?'':' disabled'}>Import ${P.trips.length} trip${P.trips.length===1?'':'s'}</button><button class="btn ghost" type="button" id="tCancel">Cancel</button></div>`;
+  $('tMap').classList.remove('hide');}
+async function tRead(f){const n=f.name.toLowerCase();let rows;
+  if(/\.(xlsx|xls)$/.test(n)){await lib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});
+    let best=null;for(const sn of wb.SheetNames){const rr=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:''}).map(r=>r.map(c=>String(c).trim())).filter(r=>r.some(c=>c));const tt=tTable(rr);if(tt&&(!best||tt.body.length>best.body.length))best=tt;}return best;}
+  const text=await f.text(),first=text.split('\n')[0],cnt=c=>(first.split(c).length-1);
+  rows=tParse(text,cnt('\t')>cnt(',')?'\t':cnt(';')>cnt(',')?';':',');return tTable(rows);}
+async function tLoad(f){$('tMsg').textContent='';$('tMap').classList.add('hide');
+  try{TU=await tRead(f);}catch(e){TU=null;$('tMsg').textContent=e&&e.message==='load'?'The Excel reader needs an internet connection. Try the CSV file instead.':"That file couldn't be read.";return;}
+  if(!TU){$('tMsg').textContent=/type.*reservation url|reservation url/i.test(await f.text().catch(()=>''))?'This looks like Turo\'s payout activity file. Export the trip earnings file instead (Business, then Earnings, then Export).':"Couldn't find the vehicle, date and price columns. Make sure it's Turo's trip earnings export.";return;}
+  tShow();}
+{const td=$('tDrop'),tf=$('tFile');
+  tf.addEventListener('change',()=>{if(tf.files[0])tLoad(tf.files[0]);tf.value='';});
+  td.addEventListener('dragover',e=>{e.preventDefault();td.classList.add('over');});
+  td.addEventListener('dragleave',()=>td.classList.remove('over'));
+  td.addEventListener('drop',e=>{e.preventDefault();td.classList.remove('over');if(e.dataTransfer.files[0])tLoad(e.dataTransfer.files[0]);});
+  $('tMap').addEventListener('change',e=>{const s=e.target.closest('select[data-tk]');if(!s||!TU)return;TU.map[s.dataset.tk]=+s.value;tShow();});
+  $('tMap').addEventListener('click',e=>{
+    if(e.target.id==='tCancel'){TU=null;$('tMap').classList.add('hide');$('tMsg').textContent='';return;}
+    if(e.target.id!=='tGo'||!TU)return;const P=tPlan();let newCars=0;const fees={};
+    for(const x of P.trips){let car=tFindCar(x.veh);
+      if(!car){car={id:uid(),name:x.veh,plate:'',bought:'',price:0,hst:0,cls:'16',soldDate:'',soldPrice:0,insExp:'',plateExp:'',oilDue:''};S.cars.push(car);newCars++;}
+      S.rent.push({id:uid(),date:x.date,car:car.id,driver:'Turo'+(x.guest?': '+x.guest:''),rent:x.rent,extra:x.extra,src:'turo',res:x.res,days:x.days});
+      if(x.fee>0){const k=car.id+'|'+x.date.slice(0,7);const o=fees[k]||(fees[k]={car:car.id,date:x.date.slice(0,7)+'-'+new Date(+x.date.slice(0,4),+x.date.slice(5,7),0).getDate(),amt:0,n:0});o.amt=r2(o.amt+x.fee);o.n++;}}
+    for(const o of Object.values(fees))S.exp.push({id:uid(),date:o.date,car:o.car,cat:'Turo and platform fees',amt:o.amt,note:`Turo's share of ${o.n} trip${o.n===1?'':'s'}`});
+    save();TU=null;$('tMap').classList.add('hide');render();
+    $('tMsg').textContent=`Imported ${P.trips.length} trip${P.trips.length===1?'':'s'}${newCars?` and added ${newCars} car${newCars===1?'':'s'} (add each car's price and date bought in the Cars tab)`:''}. Turo's share is under Costs as "Turo and platform fees".`;});}
+document.addEventListener('click',e=>{const b=e.target.closest('button.del');if(!b)return;const k=b.dataset.k,id=b.dataset.id;
+  if(k==='cars'&&(S.rent.some(x=>x.car===id)||S.exp.some(x=>x.car===id))&&b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Delete with its rentals and costs?';return;}
+  S[k]=S[k].filter(x=>x.id!==id);if(k==='cars'){S.rent=S.rent.filter(x=>x.car!==id);S.exp=S.exp.filter(x=>x.car!==id);}save();render();});
+
+// ---------- downloads
+let DL=null;
+(async()=>{try{DL=(window.claude&&typeof window.claude.use==='function')?await window.claude.use('downloads'):null;}catch(err){DL=null;}$('dlCard').classList.toggle('hide',!DL);$('remCard').classList.toggle('hide',!DL);$('invCard').classList.toggle('hide',!DL);})();
+const dlErr=err=>err&&err.code==='declined'?'Download cancelled.':err&&err.code==='rate_limited'?'Another download is waiting for your OK. Try again in a moment.':err&&err.code==='host_unavailable'?'This app can\'t save files. Open FareBooks Fleet in a browser or on a computer to download.':'Downloads aren\'t available here.';
+const libs={};
+function lib(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete libs[src];no(new Error('load'));};document.head.appendChild(s);}));}
+async function buildXlsx(){
+  await lib('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+  const c=calc(),Y=S.year,inY=d=>String(d).startsWith(String(Y));
+  const NAVY='FF12317A',BAND='FFF2F4FA',LINE='FFC9CFE0',GREY='FF5A6380',MONEY='$#,##0.00;-$#,##0.00';
+  const wb=new ExcelJS.Workbook();wb.creator='FareBooks Fleet';wb.created=new Date();wb.title=`FareBooks Fleet ${Y} records`;wb.calcProperties.fullCalcOnLoad=true;
+  const d=s=>{const [y,m,dd]=String(s).split('-').map(Number);return new Date(Date.UTC(y,(m||1)-1,dd||1));};
+  const title=(ws,text,sub,cols)=>{ws.mergeCells(1,1,1,cols);const a=ws.getCell(1,1);a.value=text;a.font={bold:true,size:16,color:{argb:NAVY}};ws.getRow(1).height=26;
+    ws.mergeCells(2,1,2,cols);const b=ws.getCell(2,1);b.value=sub;b.font={italic:true,size:10,color:{argb:GREY}};b.alignment={wrapText:true,vertical:'top'};ws.getRow(2).height=30;};
+  const head=row=>{row.height=32;row.eachCell(cl=>{cl.font={bold:true,color:{argb:'FFFFFFFF'}};cl.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}};cl.alignment={vertical:'middle',wrapText:true};});};
+  const band=(ws,from,to,cols)=>{for(let r=from;r<=to;r++){const row=ws.getRow(r);for(let k=1;k<=cols;k++){const cl=row.getCell(k);cl.border={bottom:{style:'thin',color:{argb:LINE}}};if((r-from)%2)cl.fill={type:'pattern',pattern:'solid',fgColor:{argb:BAND}};}}};
+  const total=(row,cols)=>{for(let k=1;k<=cols;k++){const cl=row.getCell(k);cl.font={bold:true};cl.border={top:{style:'medium',color:{argb:NAVY}}};}};
+  const print=(ws,landscape)=>{Object.assign(ws.pageSetup,{orientation:landscape?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.5,right:.5,top:.6,bottom:.6,header:.3,footer:.3}});ws.headerFooter={oddFooter:'&LFareBooks Fleet · estimates, not tax advice&RPage &P of &N'};};
+  const sub=`Prepared ${new Date().toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'})}. Estimates prepared by the owner for an accountant to review. Not tax advice.`;
+  // Summary
+  const S1=wb.addWorksheet('Summary',{views:[{showGridLines:false}]});S1.properties.tabColor={argb:'FFE2452B'};S1.columns=[{width:58},{width:22}];
+  title(S1,`FareBooks Fleet ${Y} year-end summary`,sub,2);let r=4;
+  const section=(name,l2)=>{const row=S1.getRow(r++);row.values=[name,l2??'Amount'];head(row);row.getCell(2).alignment={horizontal:'right',vertical:'middle'};};
+  const line=(label,val,fmt,isTotal)=>{const row=S1.getRow(r++);row.values=[label,val];row.getCell(2).numFmt=fmt||MONEY;row.getCell(2).alignment={horizontal:'right'};row.getCell(1).border=row.getCell(2).border={bottom:{style:'thin',color:{argb:LINE}}};if(isTotal)total(row,2);};
+  const gap=()=>{r++;};
+  section('At a glance','');
+  for(const g of [[c.net<0?'Estimated HST refund':'Estimated net HST to send',Math.abs(c.net),MONEY],['Payment due (yearly filers)',`April 30, ${Y+1}`,null],['Still to set aside',Math.max(0,c.net-(+S.setAside||0)),MONEY],['Profit before depreciation',c.profit,MONEY],['HST start date',c.hstStart?longDate(c.hstStart):'Not registered',null]]){
+    const row=S1.getRow(r++);row.values=[g[0],g[1]];row.getCell(1).font={bold:true};row.getCell(2).font={bold:true,size:12,color:{argb:NAVY}};row.getCell(2).alignment={horizontal:'right'};if(g[2])row.getCell(2).numFmt=g[2];
+    for(const k of [1,2])row.getCell(k).fill={type:'pattern',pattern:'solid',fgColor:{argb:BAND}};row.getCell(1).border=row.getCell(2).border={bottom:{style:'thin',color:{argb:LINE}}};}
+  gap();
+  section('Owner details (fill in)','');for(const lab of ['Name or business name','GST/HST number (ends in RT0001)','Filing period (yearly or quarterly)','Accountant']){const row=S1.getRow(r++);row.values=[lab,''];row.getCell(2).border={bottom:{style:'thin',color:{argb:GREY}}};row.getCell(1).border={bottom:{style:'thin',color:{argb:LINE}}};}gap();
+  section('Income');line('Rent (before HST)',c.rentInc);line('Extra charges (before HST)',c.extraInc);if(c.depInc)line('Deposits kept (before HST)',c.depInc);line('Total income',c.income,MONEY,true);gap();
+  section('Costs (after HST claimed back)');for(const [k,v] of Object.entries(c.byCat))line(k,r2(v));line('Total costs',c.costs,MONEY,true);gap();
+  section('Profit');line('Total income',c.income);line('Total costs',-c.costs);line('Profit before depreciation',c.profit,MONEY,true);gap();
+  section('GST/HST (Ontario 13%)');line('HST charged on rentals',c.hstRent);if(c.hstDep)line('HST in deposits kept (13/113)',c.hstDep);line('HST charged on cars sold',c.hstSales);line('Input tax credits on costs',-c.itcCosts);line('Input tax credits on cars bought',-c.itcCars);line(c.net<0?'Estimated HST refund':'Estimated net HST to send',c.net,MONEY,true);line('Set aside so far',+S.setAside||0);gap();
+  if(c.hstStart){const PP=periods(c),qm=S.method==='quick';section(`GST/HST return lines (${qm?'Quick Method':'regular method'}, ${S.filing==='quarterly'?'quarterly':'yearly'} filer)`,'');
+    for(const pd of PP){const v=qm?pd.quick:pd;const hr=S1.getRow(r++);hr.values=[pd.name,''];hr.getCell(1).font={bold:true};
+      line(qm?'Line 101: rentals including HST':'Line 101: sales before HST',v.l101);line(qm?'Line 105: 8.8% less the 1% credit, plus HST on cars sold':'Line 105: HST charged',v.l105);line(qm?'Line 108: HST on cars bought':'Line 108: ITCs',v.l108);line('Line 109: net tax (negative = refund)',v.l109,MONEY,true);}
+    line('Regular method, net HST for the year',r2(PP.reduce((a,x)=>a+x.l109,0)));line('Quick Method, net HST for the year',r2(PP.reduce((a,x)=>a+x.quick.l109,0)));gap();}
+  const notes=[`Yearly filers (sole proprietors): ${Y} HST payment due April 30, ${Y+1}; return due June 15, ${Y+1}. Corporations have different deadlines.`,'Rental cars are not "passenger vehicles", so the $39,000 cost limit and the car loan interest limit don\'t apply. Depreciation (CCA) is on the Cars sheet for your accountant.','FareBooks Fleet is not affiliated with the CRA.'];
+  for(const n of notes){S1.mergeCells(r,1,r,2);const cl=S1.getCell(r,1);cl.value=n;cl.font={size:10,color:{argb:GREY}};cl.alignment={wrapText:true,vertical:'top'};S1.getRow(r).height=30;r++;}
+  print(S1,false);
+  const sheet=(name,heading,cols,rows,totals,landscape)=>{
+    const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:3,showGridLines:false}]});
+    ws.columns=cols.map(x=>({width:x[1]}));title(ws,heading,sub,cols.length);
+    const h=ws.getRow(3);h.values=cols.map(x=>x[0]);head(h);cols.forEach((x,k)=>{if(x[2]&&x[2]!=='yyyy-mm-dd')h.getCell(k+1).alignment={horizontal:'right',vertical:'middle',wrapText:true};else h.getCell(k+1).alignment={indent:1,vertical:'middle',wrapText:true};});
+    rows.forEach((v,i)=>{const row=ws.getRow(4+i);row.values=v;cols.forEach((x,k)=>{if(x[2])row.getCell(k+1).numFmt=x[2];else row.getCell(k+1).alignment={indent:1};});});
+    const last=3+rows.length;if(rows.length){band(ws,4,last,cols.length);ws.autoFilter={from:{row:3,column:1},to:{row:last,column:cols.length}};}
+    if(totals&&rows.length){const tr=ws.getRow(last+1);tr.getCell(1).value='Total';for(const k of totals){const Lt=String.fromCharCode(64+k);tr.getCell(k).value={formula:`SUM(${Lt}4:${Lt}${last})`,result:r2(rows.reduce((a,v)=>a+(typeof v[k-1]==='object'&&v[k-1]?v[k-1].result:+v[k-1]||0),0))};tr.getCell(k).numFmt=cols[k-1][2];}total(tr,cols.length);}
+    ws.properties.tabColor={argb:NAVY};ws.pageSetup.printTitlesRow='3:3';print(ws,landscape);return ws;};
+  const R=S.rent.filter(e=>inY(e.date)).map((e,i)=>({...e,i})).sort((a,b)=>a.date.localeCompare(b.date)||a.i-b.i);
+  sheet('Rentals',`FareBooks Fleet ${Y} rentals by week`,[['Week of',13,'yyyy-mm-dd'],['Car',26],['Customer',16],['Rent before HST',15,MONEY],['Extra charges',14,MONEY],['HST charged',14,MONEY]],
+    R.map(e=>{const v=r2((+e.rent||0)+(+e.extra||0));return[d(e.date),carName(e.car),e.driver||'',+e.rent||0,+e.extra||0,c.taxable.has(e.id)?r2(v*RATE):0];}),[4,5,6],true);
+  const X=[...c.expRows].sort((a,b)=>a.date.localeCompare(b.date));
+  sheet('Costs',`FareBooks Fleet ${Y} costs`,[['Date',13,'yyyy-mm-dd'],['Car',24],['Category',26],['Amount paid (HST incl.)',16,MONEY],['HST claimed back',15,MONEY],['Cost after HST back',16,MONEY],['Note',26]],
+    X.map((x,i)=>[d(x.date),carName(x.car),x.cat,x.amt,x.itc,{formula:`D${4+i}-E${4+i}`,result:x.ded},x.note||'']),[4,5,6],true);
+  sheet('Cars',`FareBooks Fleet cars and capital cost (for the CCA schedule)`,[['Car',26],['Plate',12],['Date bought',13,'yyyy-mm-dd'],['Price before HST',15,MONEY],['HST paid',13,MONEY],['HST claimed back',15,MONEY],['Capital cost for CCA',16,MONEY],['Class',8],['Date sold',13,'yyyy-mm-dd'],['Sale price before HST',15,MONEY],['HST charged on sale',15,MONEY],['Insurance renews',13,'yyyy-mm-dd'],['Plate sticker expires',13,'yyyy-mm-dd'],['Next oil change',13,'yyyy-mm-dd']],
+    c.carRows.map(x=>[x.name,x.plate||'',d(x.bought),+x.price||0,x.hst,x.itc,x.capCost,+x.cls,x.soldDate?d(x.soldDate):null,x.soldDate?+x.soldPrice||0:null,x.saleHst,x.insExp?d(x.insExp):null,x.plateExp?d(x.plateExp):null,x.oilDue?d(x.oilDue):null]),[4,5,6,7,10,11],true);
+  const ids=[...S.cars.map(x=>x.id),'fleet'].filter(id=>c.perCar[id]);for(const id in c.perCar)if(!ids.includes(id))ids.push(id);
+  sheet('By car',`FareBooks Fleet ${Y} profit per car (before depreciation)`,[['Car',30],['Rental weeks',12,'0'],['Income',15,MONEY],['Costs after HST back',17,MONEY],['Profit',15,MONEY],['Share of the year rented',14,'0%']],
+    ids.map((id,i)=>{const p=c.perCar[id],car=S.cars.find(x=>x.id===id),u=car?usage(car):null;return[carName(id),p.weeks,p.inc,p.cost,{formula:`C${4+i}-D${4+i}`,result:p.profit},u&&u.weeks>0?u.pct:null];}),[2,3,4,5],false);
+  const kinds={rent:'Rent payment',depIn:'Deposit received',depOut:'Deposit returned',depKept:'Deposit kept'};
+  const PY=(S.pay||[]).filter(x=>inY(x.date)).sort((a,b)=>a.date.localeCompare(b.date));
+  sheet('Payments',`FareBooks Fleet ${Y} payments and deposits`,[['Date',13,'yyyy-mm-dd'],['Customer',20],['Type',18],['Amount',14,MONEY],['HST included (kept deposits)',16,MONEY],['Note',30]],
+    PY.map(x=>[d(x.date),x.cust,kinds[x.kind]||'',x.amt,x.kind==='depKept'&&c.taxable.has(x.id)?r2(x.amt*13/113):null,x.note||'']),[4,5],false);
+  const CS=customers(c);
+  sheet('Customers',`FareBooks Fleet customer balances (all years)`,[['Customer',24],['Charged (with HST)',16,MONEY],['Paid',14,MONEY],['Owing',14,MONEY],['Deposit held',14,MONEY]],
+    CS.map((o,i)=>[o.name,o.charged,o.paid,{formula:`B${4+i}-C${4+i}`,result:o.owing},o.held]),[2,3,4,5],false);
+  const TL={park:'Parking ticket',toll:'407 ETR toll',cam:'Speed or red-light camera',other:'Other'},TS={due:'Customer to pay',paid:'Customer paid',lost:'Owner covered it'};
+  const TX=(S.tix||[]).filter(x=>inY(x.date)).sort((a,b)=>a.date.localeCompare(b.date));
+  sheet('Tickets and tolls',`FareBooks Fleet ${Y} tickets and tolls`,[['Date',13,'yyyy-mm-dd'],['Car',24],['Customer',18],['Type',22],['Amount',13,MONEY],['Status',18]],
+    TX.map(x=>[d(x.date),carName(x.car),x.cust||'',TL[x.type]||'',x.amt,TS[x.status]||'']),[5],false);
+  return wb.xlsx.writeBuffer();
+}
+$('dlXlsx').addEventListener('click',async()=>{if(!DL)return;$('dlMsg').textContent='Preparing…';
+  let buf;try{buf=await buildXlsx();}catch(err){$('dlMsg').textContent='Couldn\'t build the spreadsheet. Check your connection and try again.';return;}
+  try{await DL.save({filename:`FareBooks-Fleet-${S.year}-records.xlsx`,data:new Uint8Array(buf)});$('dlMsg').textContent='Saved.';}
+  catch(err){$('dlMsg').textContent=dlErr(err);}});
+$('copyBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('summary').textContent);$('copyMsg').textContent='Copied.';}catch(e){$('copyMsg').textContent='Copy was blocked. Select the text above and copy it.';}});
+$('sampleBtn').addEventListener('click',()=>{
+  const y=today.getFullYear();S=blank();S.year=y;S.setAside=1500;
+  const car=(name,plate,bought,price,hst,cls)=>{const o={id:uid(),name,plate,bought,price,hst,cls,soldDate:'',soldPrice:0};S.cars.push(o);return o;};
+  const A=car('2021 Toyota Camry Hybrid','CKRT 214',`${y-1}-11-10`,28000,3640,'10');
+  const B=car('2022 Toyota Corolla','DLMX 587',`${y-1}-12-01`,21500,0,'10');
+  const C=car('2020 Honda Civic','CJPA 902',`${y}-02-12`,17900,2327,'10');
+  const D=car('2023 Toyota RAV4 Hybrid','DNVE 330',`${y}-08-20`,36000,4680,'10');
+  B.soldDate=`${y}-11-27`;B.soldPrice=18000;
+  const names={[A.id]:'Ravi',[B.id]:'Ahmed',[C.id]:'Jordan',[D.id]:'Priya'};
+  for(let w=0;w<52;w++){const ds=addDays(`${y}-01-05`,w*7);if(ds>iso(today)||!ds.startsWith(String(y)))break;
+    const put=(cr,rent,extra)=>S.rent.push({id:uid(),date:ds,car:cr.id,driver:names[cr.id],rent,extra});
+    put(A,450,w%4===1?40:0);
+    if(ds<B.soldDate)put(B,400,0);
+    if(ds>=`${y}-02-16`)put(C,380,w%9===3?60:0);
+    if(ds>=`${y}-08-24`)put(D,480,0);}
+  const ex=(date,cr,cat,amt,note)=>S.exp.push({id:uid(),date,car:cr?cr.id:'fleet',cat,amt,note:note||''});
+  for(let m=1;m<=12;m++){const ds=`${y}-${String(m).padStart(2,'0')}-01`;if(ds>iso(today))break;
+    for(const cr of [A,B,C,D]){if(cr.bought>ds||(cr.soldDate&&cr.soldDate<=ds))continue;ex(ds,cr,'Insurance',415,'Commercial rental policy');}
+    ex(ds,null,'GPS trackers and dash cams',33.9,'Tracking plan');ex(ds,null,'Bank fees',12,'');}
+  ex(`${y}-03-18`,A,'Repairs and maintenance',612.5,'Brakes');ex(`${y}-05-06`,B,'Tires',904,'All-season tires');
+  ex(`${y}-06-22`,C,'Repairs and maintenance',338.75,'Oil change and filters');ex(`${y}-09-15`,A,'Cleaning and car washes',85,'Detail');
+  ex(`${y}-10-30`,D,'Licence plates and registration',59,'Plate sticker');ex(`${y}-11-12`,C,'Tires',1130,'Winter tires');
+  ex(`${y}-11-20`,null,'Accounting and legal fees',565,'Bookkeeping review');
+  // renewals, payments, deposits and tickets
+  const t0=iso(today);A.insExp=addDays(t0,21);A.plateExp=`${y+1}-03-14`;A.oilDue=addDays(t0,45);C.insExp=`${y+1}-02-12`;C.plateExp=`${y+1}-06-30`;D.insExp=`${y+1}-08-20`;D.plateExp=`${y+1}-08-20`;D.oilDue=addDays(t0,10);
+  S.pay=[];S.tix=[];S.filing='annual';S.method='regular';S.biz={name:'Sample Car Rentals',bn:'123456789 RT0001',addr:'Scarborough, ON'};
+  const firstWeek={};for(const e of S.rent){if(!firstWeek[e.car]||e.date<firstWeek[e.car])firstWeek[e.car]=e.date;}
+  for(const cr of [A,B,C,D])if(firstWeek[cr.id])S.pay.push({id:uid(),date:firstWeek[cr.id],cust:names[cr.id],kind:'depIn',amt:500,note:'Security deposit'});
+  // rent paid each week, with HST once it applies; Jordan's last two weeks are unpaid
+  const cTmp=calc();const last=S.rent.filter(e=>e.car===C.id).map(e=>e.date).sort().slice(-2);
+  for(const e of S.rent){if(e.car===C.id&&last.includes(e.date))continue;const v=r2(e.rent+e.extra);S.pay.push({id:uid(),date:e.date,cust:e.driver,kind:'rent',amt:r2(v+(cTmp.taxable.has(e.id)?r2(v*RATE):0)),note:''});}
+  S.pay.push({id:uid(),date:addDays(B.soldDate,-3),cust:names[B.id],kind:'depOut',amt:350,note:'Returned less $150 for a scratched bumper'});
+  S.pay.push({id:uid(),date:addDays(B.soldDate,-3),cust:names[B.id],kind:'depKept',amt:150,note:'Kept for bumper repair'});
+  S.tix.push({id:uid(),date:`${y}-09-18`,car:A.id,cust:names[A.id],type:'park',amt:50,status:'paid'},{id:uid(),date:`${y}-10-02`,car:C.id,cust:names[C.id],type:'toll',amt:27.42,status:'due'},{id:uid(),date:`${y}-06-11`,car:B.id,cust:names[B.id],type:'cam',amt:105,status:'lost'});
+  save();
+  $('yearSel').innerHTML=[...new Set([y-1,y,y+1])].map(v=>`<option${v===y?' selected':''}>${v}</option>`).join('');
+  render();$('clearMsg').textContent='Sample fleet loaded: 4 cars, one sold, passing $30,000 over four quarters, with payments, deposits, tickets and renewal dates.';});
+// ---------- additions: HST return guide, reminders, receipts, renewals, tickets, payments/deposits, invoices, use ----------
+const QN=['Jan–Mar','Apr–Jun','Jul–Sep','Oct–Dec'];
+const lastDayOf=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+const kvh=r=>r.map(x=>`<div class="kv"><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('');
+// GST/HST return lines per reporting period. Only amounts from the HST start date count.
+function periods(c){
+  const Y=+S.year,qs=S.filing==='quarterly'?[[1,3],[4,6],[7,9],[10,12]]:[[1,12]];let used=0;
+  return qs.map(([m1,m2],k)=>{
+    const inP=d=>{const s=String(d||'');if(!s.startsWith(String(Y)))return false;const m=+s.slice(5,7);return m>=m1&&m<=m2;};
+    let sales=0,hst=0,incl=0,saleAmt=0,saleHst=0,itcC=0,itcCar=0;
+    for(const e of S.rent.filter(e=>inP(e.date)&&c.taxable.has(e.id))){const v=r2((+e.rent||0)+(+e.extra||0)),h=r2(v*RATE);sales+=v;hst+=h;incl+=r2(v+h);}
+    for(const d of (S.pay||[]).filter(d=>d.kind==='depKept'&&inP(d.date)&&c.taxable.has(d.id))){const h=r2(d.amt*13/113);sales+=r2(d.amt-h);hst+=h;incl+=d.amt;}
+    for(const x of c.expRows.filter(x=>inP(x.date)))itcC+=x.itc;
+    for(const car of c.carRows){if(inP(car.bought))itcCar+=car.itc;if(car.soldDate&&inP(car.soldDate)&&car.saleHst){saleAmt+=+car.soldPrice||0;saleHst+=car.saleHst;}}
+    const l101=r2(sales+saleAmt),l105=r2(hst+saleHst),l108=r2(itcC+itcCar),l109=r2(l105-l108);
+    const q=FBTax.quick(r2(incl),used,r2(saleHst),r2(itcCar));used+=q.used;
+    const due=qs.length===1?{file:`${Y+1}-06-15`,pay:`${Y+1}-04-30`}:(()=>{const m=m2+1,yy=m>12?Y+1:Y,mm=m>12?1:m,d=`${yy}-${String(mm).padStart(2,'0')}-${lastDayOf(yy,mm)}`;return{file:d,pay:d};})();
+    return{name:qs.length===1?`January to December ${Y}`:`${QN[k]} ${Y}`,l101,l105,l108,l109,quick:q,due};
+  });
+}
+// money owed per customer (all years): rent and extra charges plus HST, minus rent payments; deposits held
+function customers(c){
+  const m={},cu=n=>{const k=(n||'').trim()||'(no name)';return m[k]=m[k]||{name:k,charged:0,paid:0,depIn:0,depOut:0,depKept:0};};
+  for(const e of S.rent){if(e.src==='turo')continue;const v=r2((+e.rent||0)+(+e.extra||0));cu(e.driver).charged+=r2(v+(c.taxable.has(e.id)?r2(v*RATE):0));}
+  for(const d of S.pay||[]){const o=cu(d.cust);if(d.kind==='rent')o.paid+=d.amt;else if(d.kind==='depIn')o.depIn+=d.amt;else if(d.kind==='depOut')o.depOut+=d.amt;else if(d.kind==='depKept')o.depKept+=d.amt;}
+  return Object.values(m).map(o=>({...o,charged:r2(o.charged),paid:r2(o.paid),owing:r2(o.charged-o.paid),held:r2(o.depIn-o.depOut-o.depKept)})).sort((a,b)=>a.name.localeCompare(b.name));
+}
+// share of the year each car was rented: rental weeks / weeks owned in the year (to today for the current year)
+function usage(car){
+  const Y=+S.year,start=[car.bought,`${Y}-01-01`].sort()[1];let end=`${Y}-12-31`;
+  if(car.soldDate&&car.soldDate<end)end=car.soldDate;if(Y===today.getFullYear()&&iso(today)<end)end=iso(today);
+  const days=Math.floor((new Date(end+'T12:00:00Z')-new Date(start+'T12:00:00Z'))/864e5)+1;
+  const weeks=days>0?days/7:0,rented=S.rent.filter(e=>e.car===car.id&&String(e.date).startsWith(String(Y))).reduce((a,e)=>a+(e.days?e.days/7:1),0);
+  return{weeks,rented,pct:weeks>0?Math.min(1,rented/weeks):0};
+}
+function renewals(){
+  const out=[],t=iso(today),soon=addDays(t,30);
+  for(const c of S.cars){if(c.soldDate)continue;for(const [k,lab] of [['insExp','insurance renewal'],['plateExp','plate sticker'],['oilDue','oil change']]){const d=c[k];if(!d)continue;if(d<=soon)out.push({car:c.name,what:lab,date:d,late:d<t});}}
+  return out.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function renderExtra(c){
+  const P=periods(c),qm=S.method==='quick',reg=!!c.hstStart;
+  $('fFiling').value=S.filing==='quarterly'?'quarterly':'annual';$('fMethod').value=qm?'quick':'regular';
+  for(const [id,k] of [['bName','name'],['bBn','bn'],['bAddr','addr']])if(document.activeElement!==$(id))$(id).value=(S.biz||{})[k]||'';
+  $('fGuide').innerHTML=!reg?'<p class="sub">You aren\'t registered yet, so there\'s no HST return to file. Once rentals pass $30,000 or you register, the lines show here.</p>':P.map(p=>{const v=qm?p.quick:p;return`<h3 style="margin:14px 0 4px;font-size:17px">${esc(p.name)}</h3>${kvh([[qm?'Line 101: rentals including HST':'Line 101: sales before HST',fmt2(v.l101)],[qm?'Line 105: 8.8% of line 101, less the 1% credit, plus HST on cars sold':'Line 105: HST you charged',fmt2(v.l105)],[qm?'Line 108: HST on cars bought':'Line 108: HST you paid (ITCs)',fmt2(v.l108)],[v.l109<0?'Line 109: refund':'Line 109: net tax to pay',fmt2(Math.abs(v.l109))]])}<p class="sub">${p.due.file===p.due.pay?`File and pay by ${esc(longDate(p.due.file))}.`:`Pay by ${esc(longDate(p.due.pay))}; file by ${esc(longDate(p.due.file))}.`}</p>`;}).join('')+(reg?`<p class="sub">Online, lines 105, 108 and 109 add up for you: type in 101, 103 (HST charged) and 106 (ITCs). Line 101 includes cars sold after your HST start date.</p>`:'');
+  const regNet=r2(P.reduce((a,p)=>a+p.l109,0)),qNet=r2(P.reduce((a,p)=>a+p.quick.l109,0)),diff=r2(regNet-qNet);
+  $('fQm').innerHTML=reg?kvh([['Regular method: net HST',fmt2(regNet)],['Quick Method: net HST',fmt2(qNet)],[diff>=0?'Quick Method saves':'Regular method saves',fmt2(Math.abs(diff))]])+'<p class="sub">With the Quick Method you send 8.8% of rentals including HST (minus a 1% credit on the first $30,000 each year) and only claim HST back on cars, not running costs. HST on cars you sell is still sent in full. You must choose it with the CRA (form GST74) and keep it for at least a year.</p>':'<p class="sub">Not registered yet.</p>';
+  if(S.filing!=='quarterly'&&reg&&regNet>=3000)$('fQm').innerHTML+='<p class="sub">Net HST of $3,000 or more: next year you may have to pay quarterly instalments (April 30, July 31, October 31 and January 31).</p>';
+  // money owed to you
+  const cs=customers(c),owing=r2(cs.reduce((a,o)=>a+Math.max(0,o.owing),0)),held=r2(cs.reduce((a,o)=>a+o.held,0));
+  const tix=S.tix||[],tixDue=r2(tix.filter(t=>t.status==='due').reduce((a,t)=>a+t.amt,0)),tixLost=r2(tix.filter(t=>t.status==='lost'&&String(t.date).startsWith(String(S.year))).reduce((a,t)=>a+t.amt,0));
+  $('dOwed').innerHTML=kvh([['Unpaid rent and charges',fmt2(owing)],['Tickets and tolls to collect',fmt2(tixDue)],['Deposits you\'re holding',fmt2(held)],[`Tickets and tolls you covered in ${S.year}`,fmt2(tixLost)]]);
+  $('custTable').innerHTML=cs.length?`<thead><tr><th>Customer</th><th class="n">Charged (with HST)</th><th class="n">Paid</th><th class="n">Owing</th><th class="n">Deposit held</th></tr></thead><tbody>${cs.map(o=>`<tr><td>${esc(o.name)}</td><td class="n">${fmt2(o.charged)}</td><td class="n">${fmt2(o.paid)}</td><td class="n">${fmt2(o.owing)}</td><td class="n">${fmt2(o.held)}</td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No customers yet.</td></tr>';
+  $('custList').innerHTML=cs.map(o=>`<option value="${esc(o.name)}">`).join('');
+  const iv=$('iCust').value;$('iCust').innerHTML=cs.map(o=>`<option>${esc(o.name)}</option>`).join('')||'<option value="">Add rentals first</option>';if([...$('iCust').options].some(o=>o.value===iv))$('iCust').value=iv;
+  const kinds={rent:'Rent payment',depIn:'Deposit received',depOut:'Deposit returned',depKept:'Deposit kept'};
+  $('payTable').innerHTML=(S.pay||[]).length?`<thead><tr><th>Date</th><th>Customer</th><th>Type</th><th class="n">Amount</th><th>Note</th><th></th></tr></thead><tbody>${[...S.pay].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,SHOW.pay?1e9:15).map(d=>`<tr><td>${esc(d.date)}</td><td>${esc(d.cust)}</td><td>${kinds[d.kind]||''}${d.kind==='depKept'&&c.taxable.has(d.id)?' <span class="sub">(includes '+fmt2(r2(d.amt*13/113))+' HST)</span>':''}</td><td class="n">${fmt2(d.amt)}</td><td>${esc(d.note||'')}</td><td><button class="del" data-k="pay" data-id="${esc(d.id)}" aria-label="Delete">×</button></td></tr>`).join('')}</tbody>`+(S.pay.length>15?`<tr><td colspan="6"><button class="btn ghost small more" type="button" data-m="pay">${SHOW.pay?'Show the latest 15':'Show all '+S.pay.length}</button></td></tr>`:''):'<tr><td class="empty">No payments yet.</td></tr>';
+  const tl={park:'Parking ticket',toll:'407 ETR toll',cam:'Speed or red-light camera',other:'Other'},ts={due:'Customer to pay',paid:'Customer paid',lost:'I covered it'};
+  $('tixTable').innerHTML=tix.length?`<thead><tr><th>Date</th><th>Car</th><th>Customer</th><th>Type</th><th class="n">Amount</th><th>Status</th><th></th></tr></thead><tbody>${[...tix].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>`<tr><td>${esc(t.date)}</td><td>${esc(carName(t.car))}</td><td>${esc(t.cust||'')}</td><td>${tl[t.type]||''}</td><td class="n">${fmt2(t.amt)}</td><td><select class="tixSt" data-id="${esc(t.id)}" aria-label="Status">${Object.entries(ts).map(([k,v])=>`<option value="${k}"${t.status===k?' selected':''}>${v}</option>`).join('')}</select></td><td><button class="del" data-k="tix" data-id="${esc(t.id)}" aria-label="Delete">×</button></td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No tickets or tolls yet.</td></tr>';
+  $('tixSum').textContent=`To collect: ${fmt2(tixDue)}. You covered ${fmt2(tixLost)} in ${S.year}.`;
+  const rv=$('rnCar').value;$('rnCar').innerHTML=S.cars.filter(x=>!x.soldDate).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')||'<option value="">Add a car first</option>';if([...$('rnCar').options].some(o=>o.value===rv))$('rnCar').value=rv;
+  const tc=$('kCar').value;$('kCar').innerHTML=S.cars.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')||'<option value="">Add a car first</option>';if([...$('kCar').options].some(o=>o.value===tc))$('kCar').value=tc;
+  if(typeof DL!=='undefined'){$('remCard').classList.toggle('hide',!DL);$('invCard').classList.toggle('hide',!DL);}
+}
+function extraAlerts(){
+  const al=[];for(const r of renewals())al.push(`${r.car}: ${r.what} ${r.late?'was due':'is due'} ${longDate(r.date)}.`);return al;
+}
+$('fFiling').addEventListener('change',()=>{S.filing=$('fFiling').value;save();render();});
+$('fMethod').addEventListener('change',()=>{S.method=$('fMethod').value;save();render();});
+for(const [id,k] of [['bName','name'],['bBn','bn'],['bAddr','addr']])$(id).addEventListener('change',()=>{S.biz=Object.assign({},S.biz,{[k]:$(id).value.trim()});save();});
+$('rnForm').addEventListener('submit',e=>{e.preventDefault();const car=S.cars.find(x=>x.id===$('rnCar').value);if(!car)return;
+  for(const [id,k] of [['rnIns','insExp'],['rnPlate','plateExp'],['rnOil','oilDue']])if($(id).value)car[k]=$(id).value;save();render();$('rnMsg').textContent=`Saved for ${car.name}.`;});
+$('rnCar').addEventListener('change',()=>{const car=S.cars.find(x=>x.id===$('rnCar').value);if(!car)return;$('rnIns').value=car.insExp||'';$('rnPlate').value=car.plateExp||'';$('rnOil').value=car.oilDue||'';});
+$('payForm').addEventListener('submit',e=>{e.preventDefault();const cust=$('pCust').value.trim();if(!cust)return;S.pay=S.pay||[];
+  S.pay.push({id:uid(),date:$('pDate').value,cust,kind:$('pKind').value,amt:num($('pAmt').value),note:$('pNote').value.trim()});save();render();$('pAmt').value=$('pNote').value='';});
+$('tixForm').addEventListener('submit',e=>{e.preventDefault();if(!$('kCar').value)return;S.tix=S.tix||[];
+  S.tix.push({id:uid(),date:$('kDate').value,car:$('kCar').value,cust:$('kCust').value.trim(),type:$('kType').value,amt:num($('kAmt').value),status:$('kStatus').value});save();render();$('kAmt').value=$('kCust').value='';});
+document.addEventListener('change',e=>{const s=e.target.closest('.tixSt');if(!s)return;const t=(S.tix||[]).find(x=>x.id===s.dataset.id);if(t){t.status=s.value;save();render();}});
+// reminders
+function calEvents(){
+  const c=calc(),Y=+S.year,ev=[];
+  if(c.hstStart){if(S.filing==='quarterly')periods(c).forEach(p=>ev.push({date:p.due.file,title:`File and pay HST for ${p.name}`,note:'Quarterly GST/HST return and payment due. FareBooks Fleet shows the line amounts.'}));
+    else ev.push({date:`${Y+1}-04-30`,title:`Pay ${Y} HST`,note:'Payment deadline for yearly HST filers (sole proprietors).'},{date:`${Y+1}-06-15`,title:`File ${Y} HST return`,note:'Filing deadline for yearly HST filers (sole proprietors).'});}
+  for(const car of S.cars){if(car.soldDate)continue;for(const [k,lab] of [['insExp','Insurance renewal'],['plateExp','Plate sticker renewal'],['oilDue','Oil change']])if(car[k]&&car[k]>=iso(today))ev.push({date:car[k],title:`${lab}: ${car.name}`,note:car.plate?`Plate ${car.plate}`:''});}
+  const day=$('fRemDay').value||'MO',map={SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6};const d=new Date(today);d.setDate(d.getDate()+((map[day]-d.getDay()+7)%7||7));
+  ev.push({date:iso(d),time:'09:00',rrule:`FREQ=WEEKLY;BYDAY=${day}`,title:'Log this week\'s rentals and payments in FareBooks Fleet',note:'Weekly reminder from FareBooks Fleet.'});
+  return ev;
+}
+$('icsBtn').addEventListener('click',async()=>{if(!DL)return;try{await DL.save({filename:`FareBooks-Fleet-reminders.ics`,data:FBTax.ics(calEvents())});$('icsMsg').textContent='Saved. Open the file to add the reminders to your calendar.';}catch(err){$('icsMsg').textContent=dlErr(err);}});
+// receipt scanning on the Costs tab
+(async()=>{try{const s=window.claude&&window.claude.use?await window.claude.use('sample'):null;const ok=s&&(!s.limits||(await s.limits()).images);$('scanWrap').classList.toggle('hide',!ok);}catch(e){}})();
+$('xScan').addEventListener('change',async()=>{const f=$('xScan').files[0];if(!f)return;$('scanMsg').textContent='Reading the receipt…';
+  try{const r=await FBTax.readReceipt(f);if(r.date)$('xDate').value=r.date;if(r.amount!=null)$('xAmt').value=r.amount.toFixed(2);if(r.merchant&&!$('xNote').value)$('xNote').value=r.merchant;
+    $('scanMsg').textContent=r.amount!=null||r.date?'Filled in from the receipt. Check the date and amount, pick the car and category, then tap Add cost.':'Couldn\'t read this receipt clearly. Type the amount in.';}
+  catch(err){$('scanMsg').textContent=err&&err.code==='rate_limited'?'Too many scans just now. Try again in a minute.':'Scanning isn\'t available right now. Type the amount in.';}
+  $('xScan').value='';});
+// invoices (PDF)
+function invoiceData(){
+  const c=calc(),cust=$('iCust').value,from=$('iFrom').value,to=$('iTo').value;
+  const rows=S.rent.filter(e=>(e.driver||'').trim()===cust&&e.date>=from&&e.date<=to).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{const v=r2((+e.rent||0)+(+e.extra||0)),tx=c.taxable.has(e.id);return{date:e.date,car:carName(e.car),rent:+e.rent||0,extra:+e.extra||0,v,hst:tx?r2(v*RATE):0};});
+  const sub=r2(rows.reduce((a,x)=>a+x.v,0)),hst=r2(rows.reduce((a,x)=>a+x.hst,0));
+  return{cust,from,to,rows,sub,hst,total:r2(sub+hst),num:`INV-${to.replace(/-/g,'')}-${(cust.replace(/[^A-Za-z]/g,'').slice(0,3)||'CUS').toUpperCase()}`};
+}
+$('invBtn').addEventListener('click',async()=>{if(!DL)return;const I=invoiceData();
+  if(!I.cust||!I.rows.length){$('invMsg').textContent='No rentals for that customer in those dates.';return;}
+  if(I.hst>0&&!(S.biz&&S.biz.bn)){$('invMsg').textContent='Add your GST/HST number under "Your business" first: invoices with HST must show it.';return;}
+  $('invMsg').textContent='Preparing…';
+  try{await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'}),B=S.biz||{};let y=60;const L=54,Rr=558;
+    doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Invoice',L,y);doc.setFontSize(11);doc.setFont('helvetica','normal');
+    doc.text(B.name||'Your business name',Rr,y-6,{align:'right'});if(B.addr)doc.splitTextToSize(B.addr,220).forEach((l,i)=>doc.text(l,Rr,y+8+i*13,{align:'right'}));
+    y+=46;doc.text(`Invoice number: ${I.num}`,L,y);doc.text(`Date: ${longDate(iso(today))}`,L,y+15);doc.text(`Bill to: ${I.cust}`,L,y+30);doc.text(`Rental period: ${longDate(I.from)} to ${longDate(I.to)} · Payment due on receipt`,L,y+45);
+    if(B.bn)doc.text(`GST/HST registration number: ${B.bn}`,L,y+60);else if(I.hst===0)doc.text('Not registered for GST/HST; no HST charged.',L,y+60);
+    y+=90;doc.setFont('helvetica','bold');doc.text('Week of',L,y);doc.text('Car',L+80,y);doc.text('Rent',400,y,{align:'right'});doc.text('Extra',460,y,{align:'right'});doc.text('Amount',Rr,y,{align:'right'});doc.setFont('helvetica','normal');doc.line(L,y+6,Rr,y+6);y+=22;
+    const m=v=>fmt2(v);
+    for(const x of I.rows){if(y>700){doc.addPage();y=60;}doc.text(x.date,L,y);doc.text(doc.splitTextToSize(x.car,220)[0],L+80,y);doc.text(m(x.rent),400,y,{align:'right'});doc.text(m(x.extra),460,y,{align:'right'});doc.text(m(x.v),Rr,y,{align:'right'});y+=17;}
+    doc.line(380,y,Rr,y);y+=18;doc.text('Subtotal',460,y,{align:'right'});doc.text(m(I.sub),Rr,y,{align:'right'});y+=17;
+    doc.text('HST (13%)',460,y,{align:'right'});doc.text(m(I.hst),Rr,y,{align:'right'});y+=19;doc.setFont('helvetica','bold');doc.text('Total',460,y,{align:'right'});doc.text(m(I.total),Rr,y,{align:'right'});
+    if(I.hst>0&&I.rows.some(x=>x.hst===0)){y+=24;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Weeks before the HST start date have no HST.',L,y);}
+    await DL.save({filename:`${I.num}.pdf`,data:new Uint8Array(doc.output('arraybuffer'))});$('invMsg').textContent=`Saved ${I.num}.pdf: ${fmt2(I.total)} total.`;}
+  catch(err){$('invMsg').textContent=err&&err.code?dlErr(err):'Couldn\'t build the invoice. Check your connection and try again.';}});
+
+let armed=false;
+$('clearBtn').addEventListener('click',()=>{if(!armed){armed=true;$('clearBtn').textContent='Tap again to clear everything';return;}armed=false;$('clearBtn').textContent='Clear all data';S=blank();save();render();$('clearMsg').textContent='All data cleared.';});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  for(const t of document.querySelectorAll('#tabs button'))t.setAttribute('aria-selected',t===b);
+  for(const v of document.querySelectorAll('.view'))v.classList.toggle('hide',v.id!==b.dataset.t);
+  try{history.replaceState(null,'','#'+b.dataset.t)}catch(err){}});
+const h=location.hash.slice(1);if(h){const b=document.querySelector(`#tabs button[data-t="${h}"]`);if(b)b.click();}
+render();
+}
+</script>
+</body>
+</html>
