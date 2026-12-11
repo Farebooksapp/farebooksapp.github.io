@@ -60,6 +60,8 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .del{background:none;border:0;color:var(--soft);cursor:pointer;font-size:20px;min-width:36px;min-height:36px}
 pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px;font-size:14px;overflow-x:auto}
 .hide{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}.chips button{font:inherit;font-size:15px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:inherit;cursor:pointer}.chips button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0a1230)}.chips button:focus-visible{outline:3px solid #ff7a61;outline-offset:2px}
+.appTbl td:first-child{font-weight:600}
 #rcDlg{border:0;border-radius:12px;padding:12px;max-width:min(92vw,720px)}#rcDlg img{max-width:100%;max-height:75vh;display:block;margin-bottom:10px}#rcDlg::backdrop{background:rgba(0,0,0,.5)}
 .drop{display:flex;align-items:center;justify-content:center;text-align:center;min-height:90px;border:2px dashed var(--line);border-radius:12px;padding:14px;cursor:pointer;color:var(--blue);font-size:16px;margin:10px 0}
 .drop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent)}
@@ -103,6 +105,12 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <div class="card">
 <h2>This year so far</h2>
 <div id="dTotals"></div>
+</div>
+<div class="card" id="dSrc" hidden>
+<h2>By source</h2>
+<p class="sub" id="dSrcOne" style="margin:6px 0 0"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Income by source"><table class="appTbl" id="dSrcTbl"></table></div>
+<p class="sub">HST is worked out on all your rentals together, so the $30,000 tests and what you owe don't change when you look at one source.</p>
 </div>
 <div class="card">
 <h2>HST breakdown</h2>
@@ -215,6 +223,8 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 </div>
 <div class="card" style="margin-top:16px">
 <h2>Rentals</h2>
+<div class="chips" id="rChips" role="group" aria-label="Show rentals from" hidden></div>
+<p class="sub" id="rChipSum" aria-live="polite" style="margin:0 0 8px"></p>
 <div class="scroll"><table id="rentTable"></table></div>
 </div>
 </section>
@@ -490,9 +500,18 @@ $('setAside').addEventListener('input',()=>{S.setAside=num($('setAside').value);
 $('regDate').addEventListener('change',()=>{S.regDate=$('regDate').value||'';save();render();});
 
 const SHOW={pay:false,rent:false};
+$('rChips').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;FR=b.dataset.f;render(true);const nb=$('rChips').querySelector(`button[data-f="${CSS.escape(FR)}"]`);if(nb)nb.focus();});
 document.addEventListener('click',e=>{const b=e.target.closest('button.more');if(!b)return;SHOW[b.dataset.m]=!SHOW[b.dataset.m];render();});
 function carOptions(withFleet){return (withFleet?'<option value="fleet">Whole fleet</option>':'')+S.cars.filter(c=>!c.soldDate||withFleet).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.plate?' ('+esc(c.plate)+')':''}</option>`).join('');}
 
+let FR='all';
+const SRC=e=>e.src==='turo'?'Turo':'Direct rentals';
+function bySource(c){const m=new Map();const Y=String(S.year);
+  for(const e of S.rent.filter(e=>String(e.date).startsWith(Y))){const k=SRC(e),a=m.get(k)||{src:k,weeks:0,inc:0,hst:0,fees:0};
+    const v=r2((+e.rent||0)+(+e.extra||0));a.weeks++;a.inc+=v;if(c.taxable.has(e.id))a.hst+=r2(v*RATE);m.set(k,a);}
+  const t=m.get('Turo');if(t)t.fees=r2(c.expRows.filter(x=>x.cat==='Turo and platform fees').reduce((s,x)=>s+x.ded,0));
+  const L=[...m.values()].sort((x,y)=>y.inc-x.inc),tot=L.reduce((s,a)=>s+a.inc,0);
+  for(const a of L){a.inc=r2(a.inc);a.hst=r2(a.hst);a.after=r2(a.inc-a.fees);a.share=tot?a.inc/tot:0;}return L;}
 function render(keepInputs){
   const c=calc(),Y=S.year;
   if(!keepInputs){$('setAside').value=S.setAside||'';}
@@ -515,6 +534,9 @@ function render(keepInputs){
   $('dStatus').innerHTML=st;
   const kv=r=>r.map(x=>`<div class="kv"><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('');
   $('dTotals').innerHTML=kv([['Rent (before HST)',fmt2(c.rentInc)],['Extra charges',fmt2(c.extraInc)]].concat(c.depInc?[['Deposits kept (before HST)',fmt2(c.depInc)]]:[]).concat([['Total income',fmt2(c.income)],['Costs (after HST claimed back)','−'+fmt2(c.costs)],['Profit before depreciation',fmt2(c.profit)],['Rental weeks entered',String(c.rentals)]]));
+  {const B=bySource(c);$('dSrc').hidden=!B.length;
+   $('dSrcOne').hidden=B.length!==1;if(B.length===1)$('dSrcOne').textContent=B[0].src==='Turo'?'All rentals from Turo':'All rentals are direct (not through a platform)';
+   $('dSrcTbl').innerHTML=B.length?`<thead><tr><th>Source</th><th class="n">Weeks or trips</th><th class="n">Income</th><th class="n">Platform fees</th><th class="n">After fees</th><th class="n">HST</th><th class="n">Share</th></tr></thead><tbody>${B.map(a=>`<tr><td>${esc(a.src)}</td><td class="n">${a.weeks}</td><td class="n">${fmt2(a.inc)}</td><td class="n">${a.fees?'−'+fmt2(a.fees):'–'}</td><td class="n">${fmt2(a.after)}</td><td class="n">${fmt2(a.hst)}</td><td class="n">${Math.round(a.share*100)}%</td></tr>`).join('')}</tbody>`:'';}
   $('dHst').innerHTML=kv([['HST charged on rentals',fmt2(c.hstRent)]].concat(c.hstDep?[['HST in deposits kept',fmt2(c.hstDep)]]:[]).concat([['HST charged on cars sold',fmt2(c.hstSales)],['HST back on costs (ITCs)','−'+fmt2(c.itcCosts)],['HST back on cars bought (ITCs)','−'+fmt2(c.itcCars)],[refund?'Estimated refund':'Estimated net HST',fmt2(Math.abs(c.net))]]));
   // alerts
   const al=extraAlerts();
@@ -528,7 +550,15 @@ function render(keepInputs){
   // tables
   const sorted=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date));
   $('carTable').innerHTML=c.carRows.length?`<thead><tr><th>Car</th><th>Bought</th><th class="n">Price</th><th class="n">HST paid</th><th>HST back?</th><th>Class</th><th>Renewals</th><th class="n">Rented</th><th>Sold</th><th></th></tr></thead><tbody>${c.carRows.map(x=>`<tr><td>${esc(x.name)}${x.plate?' <span class="sub">'+esc(x.plate)+'</span>':''}</td><td>${esc(x.bought)}</td><td class="n">${fmt2(x.price)}</td><td class="n">${fmt2(x.hst)}</td><td>${x.claim?'Yes':x.hst>0?'Not yet registered':'No HST paid'}</td><td>${esc(x.cls)}</td><td class="sub">${[x.insExp?'Insurance '+esc(x.insExp):'',x.plateExp?'Plate '+esc(x.plateExp):'',x.oilDue?'Oil '+esc(x.oilDue):''].filter(Boolean).join('<br>')||'–'}</td><td class="n">${(u=>u.weeks>0?Math.round(u.pct*100)+'%':'–')(usage(x))}</td><td>${x.soldDate?esc(x.soldDate)+' · '+fmt2(x.soldPrice):'–'}</td><td><button class="del" data-k="cars" data-id="${esc(x.id)}" aria-label="Delete car">×</button></td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No cars yet.</td></tr>';
-  $('rentTable').innerHTML=S.rent.length?`<thead><tr><th>Week of</th><th>Car</th><th>Customer</th><th class="n">Rent</th><th class="n">Extra</th><th class="n">HST</th><th></th></tr></thead><tbody>${sorted(S.rent).slice(0,SHOW.rent?1e9:15).map(e=>{const v=r2((+e.rent||0)+(+e.extra||0));return`<tr><td>${esc(e.date)}</td><td>${esc(carName(e.car))}</td><td>${esc(e.driver||'')}</td><td class="n">${fmt2(e.rent)}</td><td class="n">${fmt2(e.extra||0)}</td><td class="n">${c.taxable.has(e.id)?fmt2(r2(v*RATE)):'–'}</td><td><button class="del" data-k="rent" data-id="${esc(e.id)}" aria-label="Delete">×</button></td></tr>`;}).join('')}${S.rent.length>15?`<tr><td colspan="7"><button class="btn ghost small more" type="button" data-m="rent">${SHOW.rent?'Show the latest 15':'Show all '+S.rent.length}</button></td></tr>`:''}</tbody>`:'<tr><td class="empty">No rentals yet.</td></tr>';
+  const srcs=[...new Set(S.rent.map(SRC))].sort((a,b)=>a==='Turo'?-1:b==='Turo'?1:0),carIds=[...new Set(S.rent.map(e=>e.car))].filter(id=>S.cars.some(x=>x.id===id));
+  const opts=['all',...(srcs.length>1?srcs.map(x=>'src:'+x):[]),...(carIds.length>1?carIds.map(id=>'car:'+id):[])];
+  if(!opts.includes(FR))FR='all';
+  $('rChips').hidden=opts.length<2;
+  $('rChips').innerHTML=opts.length<2?'':opts.map(o=>`<button type="button" data-f="${esc(o)}" aria-pressed="${FR===o}">${o==='all'?'All rentals':o.startsWith('src:')?esc(o.slice(4)):esc(carName(o.slice(4)))}</button>`).join('');
+  const RF=FR==='all'?S.rent:FR.startsWith('src:')?S.rent.filter(e=>SRC(e)===FR.slice(4)):S.rent.filter(e=>e.car===FR.slice(4));
+  {const inc=RF.reduce((t,e)=>t+(+e.rent||0)+(+e.extra||0),0),lab=FR.startsWith('src:')?FR.slice(4):FR.startsWith('car:')?carName(FR.slice(4)):'';
+   $('rChipSum').textContent=srcs.length===1&&FR==='all'?(srcs[0]==='Turo'?'All rentals from Turo':'All rentals are direct (not through a platform)')+`: ${RF.length} entr${RF.length===1?'y':'ies'}, ${fmt2(inc)} before HST.`:lab?`Showing ${lab}: ${RF.length} entr${RF.length===1?'y':'ies'}, ${fmt2(inc)} before HST.`:'';}
+  $('rentTable').innerHTML=RF.length?`<thead><tr><th>Week of</th><th>Car</th><th>Customer</th><th class="n">Rent</th><th class="n">Extra</th><th class="n">HST</th><th></th></tr></thead><tbody>${sorted(RF).slice(0,SHOW.rent?1e9:15).map(e=>{const v=r2((+e.rent||0)+(+e.extra||0));return`<tr><td>${esc(e.date)}</td><td>${esc(carName(e.car))}</td><td>${esc(e.driver||'')}</td><td class="n">${fmt2(e.rent)}</td><td class="n">${fmt2(e.extra||0)}</td><td class="n">${c.taxable.has(e.id)?fmt2(r2(v*RATE)):'–'}</td><td><button class="del" data-k="rent" data-id="${esc(e.id)}" aria-label="Delete">×</button></td></tr>`;}).join('')}${RF.length>15?`<tr><td colspan="7"><button class="btn ghost small more" type="button" data-m="rent">${SHOW.rent?'Show the latest 15':'Show all '+RF.length}</button></td></tr>`:''}</tbody>`:'<tr><td class="empty">No rentals yet.</td></tr>';
   $('expTable').innerHTML=S.exp.length?`<thead><tr><th>Date</th><th>Car</th><th>Category</th><th class="n">Paid</th><th>Note</th><th></th></tr></thead><tbody>${sorted(S.exp).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(carName(x.car))}</td><td>${esc(x.cat)}</td><td class="n">${fmt2(x.amt)}</td><td>${esc(x.note||'')}</td><td><button class="del" data-k="exp" data-id="${esc(x.id)}" aria-label="Delete">×</button></td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No costs yet.</td></tr>';
   $('summary').textContent=summaryText(c);
   renderExtra(c);
@@ -537,7 +567,9 @@ const P=(l,v)=>`  ${(l+':').padEnd(36)}${v}`;
 function summaryText(c){
   const Y=S.year,L=[`FAREBOOKS FLEET YEAR-END SUMMARY ${Y} (estimate, prepared by the owner)`,``,`INCOME`,P('Rent (before HST)',fmt2(c.rentInc)),P('Extra charges (before HST)',fmt2(c.extraInc))].concat(c.depInc?[P('Deposits kept (before HST)',fmt2(c.depInc))]:[]).concat([P('Total income',fmt2(c.income)),``,`COSTS (after HST claimed back)`]);
   for(const [k,v] of Object.entries(c.byCat))L.push(P(k,fmt2(v)));
-  L.push(P('Total costs',fmt2(c.costs)),``,`PROFIT BEFORE DEPRECIATION`,P('Income minus costs',fmt2(c.profit)),``,`PROFIT PER CAR`);
+  L.push(P('Total costs',fmt2(c.costs)),``,`PROFIT BEFORE DEPRECIATION`,P('Income minus costs',fmt2(c.profit)),``);
+  {const B=bySource(c);if(B.length){L.push(B.length===1?`BY SOURCE (${B[0].src==='Turo'?'all rentals from Turo':'all rentals direct'})`:`BY SOURCE`);for(const a of B)L.push(P(a.src,`${fmt2(a.inc)} income${a.fees?', '+fmt2(a.fees)+' platform fees':''}, ${fmt2(a.hst)} HST`));L.push(``);}}
+  L.push(`PROFIT PER CAR`);
   for(const x of S.cars){const p=c.perCar[x.id];if(p)L.push(P(x.name,fmt2(p.profit)));}
   if(c.perCar.fleet)L.push(P('Whole-fleet costs',fmt2(c.perCar.fleet.profit)));
   L.push(``,`CARS FOR THE CAPITAL COST ALLOWANCE (DEPRECIATION) SCHEDULE`);
@@ -710,6 +742,8 @@ async function buildXlsx(){
   const ids=[...S.cars.map(x=>x.id),'fleet'].filter(id=>c.perCar[id]);for(const id in c.perCar)if(!ids.includes(id))ids.push(id);
   sheet('By car',`FareBooks Fleet ${Y} profit per car (before depreciation)`,[['Car',30],['Rental weeks',12,'0'],['Income',15,MONEY],['Costs after HST back',17,MONEY],['Profit',15,MONEY],['Share of the year rented',14,'0%']],
     ids.map((id,i)=>{const p=c.perCar[id],car=S.cars.find(x=>x.id===id),u=car?usage(car):null;return[carName(id),p.weeks,p.inc,p.cost,{formula:`C${4+i}-D${4+i}`,result:p.profit},u&&u.weeks>0?u.pct:null];}),[2,3,4,5],false);
+  {const B=bySource(c);sheet('By source',`FareBooks Fleet ${Y} income by source`,[['Source',20],['Weeks or trips',13,'0'],['Income before HST',16,MONEY],['Platform fees (after HST back)',18,MONEY],['After platform fees',16,MONEY],['HST charged',14,MONEY],['Share of income',13,'0%']],
+    B.map((a,i)=>[a.src,a.weeks,a.inc,a.fees,{formula:`C${4+i}-D${4+i}`,result:a.after},a.hst,a.share]),[2,3,4,5,6],false);}
   const kinds={rent:'Rent payment',depIn:'Deposit received',depOut:'Deposit returned',depKept:'Deposit kept'};
   const PY=(S.pay||[]).filter(x=>inY(x.date)).sort((a,b)=>a.date.localeCompare(b.date));
   sheet('Payments',`FareBooks Fleet ${Y} payments and deposits`,[['Date',13,'yyyy-mm-dd'],['Customer',20],['Type',18],['Amount',14,MONEY],['HST included (kept deposits)',16,MONEY],['Note',30]],

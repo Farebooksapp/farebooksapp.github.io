@@ -60,6 +60,8 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .del{background:none;border:0;color:var(--soft);cursor:pointer;font-size:20px;min-width:36px;min-height:36px}
 pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px;font-size:14px;overflow-x:auto}
 .hide{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}.chips button{font:inherit;font-size:15px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink,inherit);cursor:pointer}.chips button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0a1230)}.chips button:focus-visible{outline:3px solid #ff7a61;outline-offset:2px}
+.appTbl td:first-child{font-weight:600}
 #rcDlg{border:0;border-radius:12px;padding:12px;max-width:min(92vw,720px)}#rcDlg img{max-width:100%;max-height:75vh;display:block;margin-bottom:10px}#rcDlg::backdrop{background:rgba(0,0,0,.5)}
 .drop{display:flex;align-items:center;justify-content:center;text-align:center;min-height:90px;border:2px dashed var(--line);border-radius:12px;padding:14px;cursor:pointer;color:var(--blue);font-size:16px;margin:10px 0}
 .drop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent)}
@@ -115,6 +117,12 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <h2>This year so far</h2>
 <div id="dTotals"></div>
 </div>
+<div class="card" id="dApps" hidden>
+<h2>By app</h2>
+<p class="sub" id="dAppsOne" style="margin:6px 0 0"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Earnings by app"><table class="appTbl" id="dAppsTbl"></table></div>
+<p class="sub">HST is worked out on all your apps together, so the $30,000 tests and what you owe don't change when you look at one app.</p>
+</div>
 <div class="card">
 <h2>HST breakdown</h2>
 <div id="dHst"></div>
@@ -154,6 +162,8 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <label>Tips<input type="number" id="eTips" min="0" step="0.01" inputmode="decimal"></label>
 <button class="btn">Add week</button>
 </form>
+<div class="chips" id="eChips" role="group" aria-label="Show earnings from" hidden></div>
+<p class="sub" id="eChipSum" aria-live="polite" style="margin:0 0 8px"></p>
 <div class="scroll"><table id="earnTable"></table></div>
 </div>
 <div class="card" style="margin-top:16px">
@@ -572,6 +582,14 @@ $('trkDiscard').addEventListener('click',()=>{trkEnd();S.trip=null;save();trkSho
 if(S.trip){$('trkMsg').textContent='A tracked trip was still running when FareBooks closed. It continues from where it stopped; distance while closed isn\'t counted.';S.trip.last=null;trkWatchStart();}
 trkShow();
 
+let FA='all';
+function byApp(c){const m=new Map();
+  for(const e of S.earn.filter(e=>inYear(e.date))){const a=m.get(e.app)||{app:e.app,gross:0,tips:0,hst:0,weeks:0};
+    a.gross+=e.gross;a.tips+=e.tips||0;a.weeks++;
+    if(RIDE(e.app))a.hst+=r2(e.hst!=null&&e.hst!==''?+e.hst:e.gross*RATE);else{const ta=c.taxAmt.get(e.id);if(ta)a.hst+=r2(ta*RATE);}
+    m.set(e.app,a);}
+  const L=[...m.values()].sort((x,y)=>y.gross-x.gross),tot=L.reduce((t,a)=>t+a.gross,0);
+  for(const a of L){a.gross=r2(a.gross);a.tips=r2(a.tips);a.hst=r2(a.hst);a.share=tot?a.gross/tot:0;}return L;}
 function render(){
   const c=calc(),dl=deadline();
   const X=extra(c);
@@ -587,6 +605,9 @@ function render(){
   $('dPct').textContent=c.totKm?Math.round(c.pct*100)+'%':'Log trips';
   const kv=r=>r.map(x=>`<div class="kv"><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('');
   $('dTotals').innerHTML=kv([['Ride fares',fmt(c.rides)],['Delivery earnings',fmt(c.deliv)],['Tips (no HST on these)',fmt(c.tips)],['Expenses logged',fmt(c.expTotal)],['Work kilometres',Math.round(c.workKm).toLocaleString('en-CA')+' km'],['Weeks entered',c.weeks]]);
+  {const A=byApp(c);$('dApps').hidden=!A.length;
+   if(A.length===1){$('dAppsOne').textContent=`All earnings from ${A[0].app}`;$('dAppsOne').hidden=false;}else $('dAppsOne').hidden=true;
+   $('dAppsTbl').innerHTML=A.length?`<thead><tr><th>App</th><th class="n">Earnings</th><th class="n">Tips</th><th class="n">HST</th><th class="n">Share</th></tr></thead><tbody>${A.map(a=>`<tr><td>${esc(a.app)}</td><td class="n">${fmt2(a.gross)}</td><td class="n">${fmt2(a.tips)}</td><td class="n">${fmt2(a.hst)}</td><td class="n">${Math.round(a.share*100)}%</td></tr>`).join('')}</tbody>`:'';}
   $('dHst').innerHTML=kv([['HST on ride fares',fmt2(c.hstRides)],['HST on delivery',c.later?'None in '+YEAR+' (starts '+c.crossedLong+')':c.over?fmt2(c.hstDeliv)+' (from '+c.crossed+')':'Not yet (under the $30,000 tests)'],['HST you can claim back on costs','− '+fmt2(c.itc)],['Estimated to send',fmt2(c.owed)]].concat(S.method==='quick'?[['With the Quick Method instead',fmt2(X.quickNet)]]:[]));
   $('dKept').textContent=fmt(c.kept);
   $('dKeptRows').innerHTML=kv([['Fares and delivery earnings',fmt2(c.total)],['Tips',fmt2(c.tips)],['Work share of your costs','− '+fmt2(c.bizExp)],['HST claimed back on costs','+ '+fmt2(c.itc)]]);
@@ -606,12 +627,20 @@ function render(){
   $('alerts').innerHTML=al.map(a=>`<p class="alert ${a[1]}">${esc(a[0])}</p>`).join('');
   // tables
   const sorted=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date));
-  $('earnTable').innerHTML=S.earn.length?`<thead><tr><th>Week</th><th>App</th><th class="n">Earnings</th><th class="n">HST</th><th class="n">Tips</th><th></th></tr></thead><tbody>${sorted(S.earn).map(e=>`<tr><td>${esc(e.date)}${e.src==='quarter'?' <span class="sub">(quarter total)</span>':''}</td><td>${esc(e.app)}</td><td class="n">${fmt2(e.gross)}</td><td class="n">${RIDE(e.app)?fmt2(e.hst!=null&&e.hst!==''?+e.hst:e.gross*RATE):'–'}</td><td class="n">${fmt2(e.tips||0)}</td><td><button class="del" data-k="earn" data-id="${esc(e.id)}" aria-label="Delete">×</button></td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No weeks yet. Add one above or load the sample driver on the Year-end tab.</td></tr>';
+  const apps=[...new Set(S.earn.map(e=>e.app))].sort();if(FA!=='all'&&!apps.includes(FA))FA='all';
+  $('eChips').hidden=apps.length<2;
+  $('eChips').innerHTML=apps.length<2?'':['all',...apps].map(a=>`<button type="button" data-app="${esc(a)}" aria-pressed="${FA===a}">${a==='all'?'All apps':esc(a)}</button>`).join('');
+  const EF=FA==='all'?S.earn:S.earn.filter(e=>e.app===FA);
+  {const g=EF.reduce((t,e)=>t+e.gross,0),tp=EF.reduce((t,e)=>t+(e.tips||0),0);
+   $('eChipSum').textContent=apps.length===1?`All earnings from ${apps[0]}: ${EF.length} week${EF.length===1?'':'s'}, ${fmt2(g)} earned, ${fmt2(tp)} in tips.`:FA==='all'?'':`Showing ${FA}: ${EF.length} week${EF.length===1?'':'s'}, ${fmt2(g)} earned, ${fmt2(tp)} in tips.`;}
+  $('earnTable').innerHTML=EF.length?`<thead><tr><th>Week</th><th>App</th><th class="n">Earnings</th><th class="n">HST</th><th class="n">Tips</th><th></th></tr></thead><tbody>${sorted(EF).map(e=>`<tr><td>${esc(e.date)}${e.src==='quarter'?' <span class="sub">(quarter total)</span>':''}</td><td>${esc(e.app)}</td><td class="n">${fmt2(e.gross)}</td><td class="n">${RIDE(e.app)?fmt2(e.hst!=null&&e.hst!==''?+e.hst:e.gross*RATE):'–'}</td><td class="n">${fmt2(e.tips||0)}</td><td><button class="del" data-k="earn" data-id="${esc(e.id)}" aria-label="Delete">×</button></td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No weeks yet. Add one above or load the sample driver on the Year-end tab.</td></tr>';
   $('tripTable').innerHTML=S.trips.length?`<thead><tr><th>Date</th><th>Type</th><th class="n">km</th><th>Note</th><th></th></tr></thead><tbody>${sorted(S.trips).map(t=>`<tr><td>${esc(t.date)}</td><td>${t.type==='work'?'Work':'Personal'}</td><td class="n">${esc(t.km)}</td><td>${esc(t.note||'')}</td><td><button class="del" data-k="trips" data-id="${esc(t.id)}" aria-label="Delete">×</button></td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No trips yet.</td></tr>';
   $('expTable').innerHTML=S.exp.length?`<thead><tr><th>Date</th><th>Category</th><th class="n">Amount</th><th>Note</th><th>Receipt</th><th></th></tr></thead><tbody>${sorted(S.exp).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.cat)}</td><td class="n">${fmt2(x.amt)}</td><td>${esc(x.note||'')}</td><td>${x.rc?`<button class="btn ghost small rcv" type="button" data-id="${esc(x.id)}">View</button>`:''}</td><td><button class="del" data-k="exp" data-id="${esc(x.id)}" aria-label="Delete">×</button></td></tr>`).join('')}</tbody>`:'<tr><td class="empty">No expenses yet.</td></tr>';
   $('odoStart').value=S.odoStart;$('odoEnd').value=S.odoEnd;
   // summary
-  const L=[`FAREBOOKS YEAR-END SUMMARY ${YEAR} (estimate, prepared by the driver)`,``,`INCOME`,`  Ride fares (before HST):   ${fmt2(c.rides)}`,`  Delivery earnings:         ${fmt2(c.deliv)}`,`  Tips:                      ${fmt2(c.tips)}`,`  Total:                     ${fmt2(c.total+c.tips)}`,``,`EXPENSES (HST included)`];
+  const L=[`FAREBOOKS YEAR-END SUMMARY ${YEAR} (estimate, prepared by the driver)`,``,`INCOME`,`  Ride fares (before HST):   ${fmt2(c.rides)}`,`  Delivery earnings:         ${fmt2(c.deliv)}`,`  Tips:                      ${fmt2(c.tips)}`,`  Total:                     ${fmt2(c.total+c.tips)}`,``];
+  {const A=byApp(c);if(A.length){L.push(A.length===1?`BY APP (all earnings from ${A[0].app})`:`BY APP`);for(const a of A)L.push(`  ${(a.app+':').padEnd(27)}${fmt2(a.gross)}  tips ${fmt2(a.tips)}  HST ${fmt2(a.hst)}`);L.push(``);}}
+  L.push(`EXPENSES (HST included)`);
   for(const [k,v] of Object.entries(c.byCat))L.push(`  ${(k+':').padEnd(27)}${fmt2(v)}`);
   L.push(`  Total:                     ${fmt2(c.expTotal)}`,``,`VEHICLE EXPENSES FOR T2125 CHART A (amounts paid, HST included)`);
   let ca=0;for(const [k,lab] of CHART){const v=c.chartA[k]||0;ca+=v;if(v)L.push(`  ${(lab+':').padEnd(27)}${fmt2(v)}`);}
@@ -637,6 +666,7 @@ $('expForm').addEventListener('submit',async e=>{e.preventDefault();if(expBusy)r
   if(file){try{const b=await shrink(file);await rcDo('readwrite',st=>st.put(b,id));rc=true;}catch(err){$('rcMsg').textContent='The photo could not be saved in this browser, so the expense was saved without it.';}}
   S.exp.push({id,date:$('xDate').value,cat:$('xCat').value,amt:+$('xAmt').value||0,note:$('xNote').value.trim(),rc});save();render();
   $('xAmt').value=$('xNote').value='';$('xPhoto').value='';$('xScan').value='';scanFile=null;$('scanMsg').textContent='';expBusy=false;btn.disabled=false;btn.textContent='Add expense';});
+$('eChips').addEventListener('click',e=>{const b=e.target.closest('button[data-app]');if(!b)return;FA=b.dataset.app;render();const nb=$('eChips').querySelector(`button[data-app="${CSS.escape(FA)}"]`);if(nb)nb.focus();});
 document.addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;if(b.dataset.k==='exp')rcDo('readwrite',st=>st.delete(b.dataset.id)).catch(()=>{});S[b.dataset.k]=S[b.dataset.k].filter(x=>x.id!==b.dataset.id);save();render();});
 let rcUrl=null;
 document.addEventListener('click',async e=>{const b=e.target.closest('.rcv');if(!b)return;
@@ -941,7 +971,8 @@ function tables(){
   const earn=[['Week','App','Earnings before fee and HST','HST','Tips','Source']].concat([...E].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,e.app,e.gross,RIDE(e.app)?r2(e.hst!=null&&e.hst!==''?+e.hst:e.gross*RATE):c.taxAmt.get(e.id)?r2(c.taxAmt.get(e.id)*RATE):'',e.tips||0,e.src==='quarter'?'Quarter total':e.src==='import'?'Statement file':'Typed in']));
   const exp=[['Date','Category','Amount paid (HST included)','Share counted for work','Note','Receipt photo']].concat([...X].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>{const k=cat(x.cat);return[x.date,x.cat,x.amt,k[1]==='biz'?'100%':Math.round(c.pct*100)+'%',x.note||'',x.rc?'Yes (in FareBooks)':'No'];}));
   const miles=[['Date','Type','Kilometres','Note']].concat([...T].sort((a,b)=>a.date.localeCompare(b.date)).map(t=>[t.date,t.type==='work'?'Work':'Personal',t.km,t.note||'']),[[],['Odometer Jan 1',S.odoStart||''],['Odometer today',S.odoEnd||''],['Work share',Math.round(c.pct*100)+'%']]);
-  return{sum,earn,exp,miles};
+  const byapp=[['App','Weeks','Earnings before fee and HST','Tips','HST','Share of earnings']].concat(byApp(c).map(a=>[a.app,a.weeks,a.gross,a.tips,a.hst,Math.round(a.share*100)+'%']));
+  return{sum,earn,byapp,exp,miles};
 }
 const dlErr=err=>err&&err.code==='declined'?'Download cancelled.':err&&err.code==='rate_limited'?'Another download is waiting for your OK. Try again in a moment.':err&&err.code==='host_unavailable'?'This app can\'t save files. Open FareBooks in a browser or on a computer to download.':'Downloads aren\'t available here.';
 async function buildXlsx(){
@@ -1000,6 +1031,8 @@ async function buildXlsx(){
   const E=[...S.earn].sort((a,b)=>a.date.localeCompare(b.date));
   sheet('Earnings',`FareBooks ${YEAR} earnings by week`,[['Week of',13,'yyyy-mm-dd'],['App',16],['Earnings before fee and HST',18,MONEY],['HST',13,MONEY],['HST source',18],['Tips',12,MONEY],['Entered from',16]],
     E.map(e=>{const has=e.hst!=null&&e.hst!=='',ta=c.taxAmt.get(e.id);return[d(e.date),e.app,e.gross,RIDE(e.app)?r2(has?+e.hst:e.gross*RATE):ta?r2(ta*RATE):null,RIDE(e.app)?(has?'From statement':'Estimated at 13%'):ta?(ta<e.gross?'Estimated (part over $30,000)':'Estimated (over $30,000)'):'Under $30,000',e.tips||0,e.src==='quarter'?'Quarter total':e.src==='import'?'Statement file':'Typed in'];}),[],[3,4,6],true);
+  {const A=byApp(c);sheet('By app',`FareBooks ${YEAR} earnings by app`,[['App',20],['Weeks',10,'0'],['Earnings before fee and HST',18,MONEY],['Tips',12,MONEY],['HST',13,MONEY],['Share of earnings',13,PCT]],
+    A.map(a=>[a.app,a.weeks,a.gross,a.tips,a.hst,a.share]),[],[3,4,5],true);}
   const months={};const mk=s=>String(s).slice(0,7);const M=k=>(months[k]=months[k]||{r:0,dl:0,tp:0,h:0,x:0,km:0});
   for(const e of S.earn.filter(e=>inYear(e.date))){const m=M(mk(e.date));if(RIDE(e.app)){m.r+=e.gross;m.h+=r2(e.hst!=null&&e.hst!==''?+e.hst:e.gross*RATE);}else{m.dl+=e.gross;{const ta=c.taxAmt.get(e.id);if(ta)m.h+=r2(ta*RATE);}}m.tp+=e.tips||0;}
   for(const x of S.exp.filter(x=>inYear(x.date)))M(mk(x.date)).x+=x.amt;
@@ -1022,7 +1055,7 @@ $('dlXlsx').addEventListener('click',async()=>{if(!DL)return;$('dlMsg').textCont
   catch(err){$('dlMsg').textContent=dlErr(err);}});
 $('dlCsv').addEventListener('click',async()=>{if(!DL)return;
   const q=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
-  const tb=tables(),rows=[];for(const [n,r] of [['EARNINGS',tb.earn],['EXPENSES',tb.exp],['MILEAGE',tb.miles]]){rows.push([n],...r,[]);}
+  const tb=tables(),rows=[];for(const [n,r] of [['EARNINGS',tb.earn],['BY APP',tb.byapp],['EXPENSES',tb.exp],['MILEAGE',tb.miles]]){rows.push([n],...r,[]);}
   try{await DL.save({filename:`FareBooks-${YEAR}-records.csv`,data:'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')});$('dlMsg').textContent='Saved.';}
   catch(err){$('dlMsg').textContent=dlErr(err);}});
 $('copyBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('summary').textContent);$('copyMsg').textContent='Copied.';}catch(e){$('copyMsg').textContent='Copy was blocked. Select the text above and copy it.';}});
