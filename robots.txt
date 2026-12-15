@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://farebooksapp.github.io/sitemap.xml
