@@ -78,6 +78,7 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 @media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}table{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 </style>
+<script data-goatcounter="https://farebooks.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <header class="top"><div class="brand"><h1 style="margin:0;font:inherit"><b>Car rental fleet HST checker</b></h1><small>Free · Ontario · for small car rental businesses</small></div><div style="height:14px"></div></header>
@@ -149,7 +150,8 @@ function run(){
     $('note').textContent=reg?'A full year at 13%. If you registered part-way through the year, it will be less.':'This shows a full year at 13%. In your first year, HST only applies from your start date, so it will be less. Haven\'t registered? Register within 29 days of passing $30,000.';
   }
 }
-for(const el of document.querySelectorAll('input,select'))el.addEventListener('input',run);
+let gcUsed=false;function gcUse(){if(gcUsed)return;gcUsed=true;try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'fleet-checker-used',title:'Fleet HST checker used',event:true})}catch(e){}}
+for(const el of document.querySelectorAll('input,select')){el.addEventListener('input',run);el.addEventListener('input',gcUse);}
 run();
 }
 </script>
