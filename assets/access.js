@@ -19,19 +19,42 @@
   // 2. Back up and restore: one file with everything, to move records to a new phone or computer.
   if(cfg.dataKey){document.addEventListener('DOMContentLoaded',function(){
     var foot=document.querySelector('.foot');if(!foot)return;
-    var css3='.fbk{border:1px solid #dde2ee;border-radius:12px;padding:12px 14px;margin:14px 0;font:15px/1.45 system-ui,sans-serif}.fbk b{display:block;margin-bottom:4px}.fbk button,.fbk label{display:inline-block;margin:6px 8px 0 0;padding:8px 12px;border-radius:9px;border:2px solid #12317a;background:#fff;color:#12317a;font:600 14px system-ui,sans-serif;cursor:pointer}.fbk input{display:none}.fbk p{margin:6px 0 0}';
+    var css3='.fbk{border:1px solid #dde2ee;border-radius:12px;padding:12px 14px;margin:14px 0;font:15px/1.45 system-ui,sans-serif}.fbk b{display:block;margin-bottom:4px}.fbk button,.fbk label{display:inline-block;margin:6px 8px 0 0;padding:8px 12px;border-radius:9px;border:2px solid #12317a;background:#fff;color:#12317a;font:600 14px system-ui,sans-serif;cursor:pointer}.fbk input{display:none}.fbk p{margin:6px 0 0}.fbk-bar{border:2px solid #d9432a;background:#fff4f1;color:#1a1f36;border-radius:12px;padding:12px 14px;margin:0 0 14px;font:15px/1.45 system-ui,sans-serif}.fbk-bar b{display:block;margin-bottom:4px}.fbk-bar button{display:inline-block;margin:8px 8px 0 0;padding:8px 12px;border-radius:9px;border:2px solid #12317a;background:#fff;color:#12317a;font:600 14px system-ui,sans-serif;cursor:pointer}.fbk-bar .fbk-now{background:#12317a;color:#fff}';
     var s3=document.createElement('style');s3.textContent=css3;document.head.appendChild(s3);
     var box=document.createElement('div');box.className='fbk';
     box.innerHTML='<b>Back up or move your records</b>Save one backup file, then open it here on your new phone or computer to bring everything over.<br><button type="button" class="fbk-save">Download backup</button><label>Restore from backup<input type="file" accept=".json,application/json"></label><p class="fbk-msg" aria-live="polite"></p>';
     foot.parentNode.insertBefore(box,foot);
     var msg=box.querySelector('.fbk-msg');
+    var bk=cfg.dataKey+'-backup-';
+    function get(k){try{return localStorage.getItem(bk+k);}catch(e){return null;}}
+    function put(k,v){try{localStorage.setItem(bk+k,String(v));}catch(e){}}
+    function showLast(){var l=+get('last');var el=box.querySelector('.fbk-last');if(!el){el=document.createElement('p');el.className='fbk-last';box.insertBefore(el,msg);}el.textContent=l?'Last backup: '+new Date(l).toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'})+'.':'No backup made yet.';}
+    function markBackup(raw){put('last',Date.now());put('size',raw.length);put('snooze','');showLast();}
     box.querySelector('.fbk-save').onclick=function(){
       var raw=null;try{raw=localStorage.getItem(cfg.dataKey);}catch(e){}
       if(!raw){msg.textContent='Nothing to back up yet.';return;}
       var file=JSON.stringify({app:cfg.product,saved:new Date().toISOString(),data:JSON.parse(raw)});
       var d=new Date(),n=(cfg.product==='fleet'?'FareBooks-Fleet':'FareBooks')+'-backup-'+d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+'.json';
-      window.claude.use('downloads').then(function(dl){return dl.save({filename:n,data:file});}).then(function(){msg.textContent='Backup saved as '+n+'. Keep it somewhere safe, like your email or cloud storage.';});
+      window.claude.use('downloads').then(function(dl){return dl.save({filename:n,data:file});}).then(function(){msg.textContent='Backup saved as '+n+'. Keep it somewhere safe, like your email or cloud storage.';markBackup(raw);});
     };
+    box.querySelector('.fbk-save').id='fbkSave';
+    showLast();
+    // Reminder: records live only in this browser, so nudge a backup when there are changes not yet backed up.
+    (function(){
+      var raw=null;try{raw=localStorage.getItem(cfg.dataKey);}catch(e){}
+      if(!raw||raw.length<200)return; // nothing real entered yet
+      var now=Date.now(),day=864e5;
+      var since=+get('since');if(!since){put('since',now);since=now;}
+      var last=+get('last'),snooze=+get('snooze');
+      if(snooze&&now<snooze)return;
+      if(last&&get('size')===String(raw.length))return; // nothing changed since the last backup
+      if(last?now-last<14*day:now-since<3*day)return;
+      var bar=document.createElement('div');bar.className='fbk-bar';bar.setAttribute('role','status');
+      bar.innerHTML='<b>Back up your records</b>'+(last?'Your last backup was '+new Date(last).toLocaleDateString('en-CA',{month:'long',day:'numeric'})+' and you\'ve added records since.':'You haven\'t made a backup yet.')+' Everything is saved only in this browser, so a lost phone or cleared browser data would erase it.<br><button type="button" class="fbk-now">Download backup now</button><button type="button" class="fbk-later">Remind me in a week</button>';
+      var main=document.querySelector('main');(main||document.body).insertBefore(bar,(main||document.body).firstChild);
+      bar.querySelector('.fbk-now').onclick=function(){document.getElementById('fbkSave').click();bar.remove();};
+      bar.querySelector('.fbk-later').onclick=function(){put('snooze',now+7*day);bar.remove();};
+    })();
     var inp=box.querySelector('input');
     inp.onchange=function(){
       var f=inp.files[0];if(!f)return;var r=new FileReader();
